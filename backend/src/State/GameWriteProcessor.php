@@ -8,7 +8,7 @@ use App\Audit\AuditContext;
 use App\Entity\Game;
 use App\Enum\GameStatus;
 use App\Enum\ScoreSource;
-use App\Service\Tournament\PlayoffService;
+use App\Service\Match\GameLifecycle;
 use App\Service\Tournament\ScheduleConflictChecker;
 use App\Service\Tournament\TournamentException;
 use Doctrine\ORM\EntityManagerInterface;
@@ -32,7 +32,7 @@ final readonly class GameWriteProcessor implements ProcessorInterface
         private EntityManagerInterface $em,
         private AuditContext $audit,
         private ScheduleConflictChecker $conflicts,
-        private PlayoffService $playoff,
+        private GameLifecycle $lifecycle,
     ) {
     }
 
@@ -64,8 +64,8 @@ final readonly class GameWriteProcessor implements ProcessorInterface
         $result = $this->persist->process($data, $operation, $uriVariables, $context);
 
         if ($scoreChanged || $previous?->getStatus() !== $data->getStatus()) {
-            $this->playoff->advance($data);
-            $this->em->flush();
+            // Suspensions, no-shows, playoff progression, live push
+            $this->lifecycle->afterChange($data);
         }
 
         $result->warnings = $this->conflicts->check($result);

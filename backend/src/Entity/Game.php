@@ -182,6 +182,10 @@ class Game implements ArchivableInterface, CompetitionOwnedInterface
     #[Groups(['game:read'])]
     private ?\DateTimeImmutable $closedAt = null;
 
+    // Suspensions / no-shows already applied for this result (idempotency of GameLifecycle)
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $processedAt = null;
+
     /**
      * Non-persisted: soft warnings returned after save (venue double-booked, etc.). Saving is still allowed.
      *
@@ -517,6 +521,36 @@ class Game implements ArchivableInterface, CompetitionOwnedInterface
     public function close(): void
     {
         $this->closedAt ??= new \DateTimeImmutable();
+    }
+
+    public function getProcessedAt(): ?\DateTimeImmutable
+    {
+        return $this->processedAt;
+    }
+
+    public function markProcessed(): void
+    {
+        $this->processedAt = new \DateTimeImmutable();
+    }
+
+    public function reopen(): void
+    {
+        $this->closedAt = null;
+    }
+
+    public function isPlayed(): bool
+    {
+        return in_array($this->status, [GameStatus::Finished, GameStatus::Forfeit], true);
+    }
+
+    // Side (1/2) of a team in this game, null if it does not play here
+    public function sideOf(CompetitionTeam $team): ?int
+    {
+        return match ($team) {
+            $this->team1 => 1,
+            $this->team2 => 2,
+            default => null,
+        };
     }
 
     public function hasResult(): bool
