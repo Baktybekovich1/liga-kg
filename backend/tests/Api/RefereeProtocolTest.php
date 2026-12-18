@@ -140,4 +140,66 @@ final class RefereeProtocolTest extends ApiTestCase
         $this->req($client, 'POST', "/api/games/{$games[0]['id']}/referee-links", $stranger, ['json' => []]);
         self::assertResponseStatusCodeSame(403);
     }
+
+    public function testProfileLeadersFinishMergeAndAdmins(): void
+    {
+        $client = static::createClient();
+        [$admin, $games, $players] = $this->setUpCompetition($client);
+        $game = $games[0];
+        $t1 = $game['team1']['id'];
+        $scorer = $players[$t1][0];
+
+        // Admin enters the protocol directly (no referee)
+        $base = "/api/games/{$game['id']}/protocol";
+        $this->req($client, 'PUT', "$base/lineup", $admin, ['json' => ['side' => 1, 'playerIds' => $players[$t1]]]);
+        foreach ([1, 2] as $_) {
+            $this->req($client, 'POST', "$base/events", $admin, ['json' => ['type' => 'goal', 'side' => 1, 'playerId' => $scorer, 'assistPlayerId' => $players[$t1][1]]]);
+        }
+        $this->req($client, 'POST', "$base/close", $admin, ['json' => []]);
+        self::assertResponseIsSuccessful();
+        $this->req($client, 'POST', "/api/rounds/{$game['round']['id']}/publish", $admin, ['json' => []]);
+
+        $competitionId = $this->em()->getConnection()->fetchOne('SELECT competition_id FROM competition_team WHERE id = ?', [$t1]);
+        $leaders = $this->req($client, 'GET', "/api/competitions/$competitionId/leaders")->toArray();
+        self::assertSame(['playerId' => $scorer, 'count' => 2], ['playerId' => $leaders['goals'][0]['playerId'], 'count' => $leaders['goals'][0]['count']]);
+        self::assertSame(2, $leaders['assists'][0]['count']);
+
+        $profile = $this->req($client, 'GET', "/api/players/$scorer/profile")->toArray();
+        self::assertSame(2, $profile['competitions'][0]['goals']);
+        self::assertSame(1, $profile['competitions'][0]['games']);
+
+        // Raw player cards are admin-only
+        $this->req($client, 'GET', "/api/players/$scorer");
+        self::assertResponseStatusCodeSame(401);
+
+        // Finish → top scorer suggested
+        $this->req($client, 'POST', "/api/competitions/$competitionId/finish", $admin, ['json' => []]);
+        self::assertResponseIsSuccessful();
+        $awards = $this->req($client, 'GET', "/api/awards?competition=$competitionId", $admin)->toArray();
+        $top = array_values(array_filter($awards, static fn ($a) => 'top_scorer' === $a['kind']))[0];
+        self::assertTrue($top['suggested']);
+        self::assertSame($scorer, $top['player']['id']);
+
+        // Hidden profile disappears publicly
+        $this->req($client, 'POST', "/api/players/$scorer/hide", $admin, ['json' => []]);
+        $this->req($client, 'GET', "/api/players/$scorer/profile");
+        self::assertResponseStatusCodeSame(404);
+        $this->req($client, 'POST', "/api/players/$scorer/restore", $admin, ['json' => []]);
+
+        // Super admin merges a duplicate card into the scorer
+        $root = $this->em()->getRepository(User::class)->findOneBy(['username' => 'root']);
+        $dup = $this->req($client, 'POST', '/api/players', $admin, ['json' => ['firstName' => 'A1', 'lastName' => 'Тестов']])->toArray();
+        $this->req($client, 'POST', "/api/players/{$dup['id']}/merge", $admin, ['json' => ['intoId' => $scorer]]);
+        self::assertResponseStatusCodeSame(403);
+        $this->req($client, 'POST', "/api/players/{$dup['id']}/merge", $root, ['json' => ['intoId' => $scorer]]);
+        self::assertResponseIsSuccessful();
+        self::assertSame($scorer, $this->req($client, 'GET', "/api/players/{$dup['id']}/profile")->toArray()['id']);
+
+        // Super admin creates a league admin
+        $created = $this->req($client, 'POST', '/api/admin-users', $root, ['json' => ['username' => 'naryn', 'password' => 'secret1', 'leagues' => ['kemin']]]);
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame(['kemin'], $created->toArray()['leagues']);
+        $this->req($client, 'GET', '/api/admin-users', $admin);
+        self::assertResponseStatusCodeSame(403);
+    }
 }
