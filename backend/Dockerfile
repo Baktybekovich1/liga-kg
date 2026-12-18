@@ -1,5 +1,5 @@
 # PHP-FPM image for the Symfony API
-FROM php:8.3-fpm-alpine
+FROM php:8.4-fpm-alpine
 
 RUN apk add --no-cache icu-dev postgresql-dev libzip-dev $PHPIZE_DEPS \
     && docker-php-ext-install intl pdo_pgsql zip opcache \

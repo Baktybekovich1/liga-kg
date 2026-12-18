@@ -3,7 +3,7 @@
 Мультилиговый сайт для местных лиг (первая — Кемин-лига). Mobile-first: и публичный сайт, и админка рассчитаны на телефон.
 
 ```
-backend/   Symfony 7.4 + API Platform 4, PostgreSQL 16 — только API
+backend/   Symfony 8.1 (PHP 8.4) + API Platform 4, PostgreSQL 16 — только API
 frontend/  Next.js 16 (App Router, SSR) — публичный сайт /{lang}/{league} и админка /{lang}/admin
 docker/    конфиг nginx
 compose.yaml  PostgreSQL, Redis, PHP-FPM, Mercure, Next.js, nginx
