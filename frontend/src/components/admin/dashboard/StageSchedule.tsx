@@ -21,6 +21,7 @@ export function StageSchedule({
   t,
   onAddVenue,
   version,
+  leagueSlug,
 }: {
   stage: StageSummary;
   teams: CompetitionTeam[];
@@ -29,6 +30,7 @@ export function StageSchedule({
   t: Dict;
   onAddVenue: (name: string) => Promise<VenueRef>;
   version: number;
+  leagueSlug: string;
 }) {
   const rounds = useResource<Round[]>(`/api/rounds?stage=${stage.id}&itemsPerPage=200&v=${version}`);
   const games = useResource<Game[]>(`/api/games?stage=${stage.id}&itemsPerPage=500&v=${version}`);
@@ -112,6 +114,7 @@ export function StageSchedule({
           venues={venues}
           t={t}
           onAddVenue={onAddVenue}
+          protocolHref={`/${lang}/admin/${leagueSlug}/game/${editing.id}`}
           onClose={() => setEditing(null)}
           onSaved={() => games.reload()}
         />

@@ -15,6 +15,16 @@ export default async function AdminHome(props: PageProps<"/[lang]/admin">) {
   return (
     <main className="space-y-3">
       <h1 className="text-xl font-bold">Лиги</h1>
+      {me.superAdmin && (
+        <div className="grid grid-cols-2 gap-2">
+          <Link href={`/${lang}/admin/platform/leagues`} className="flex min-h-12 items-center justify-center rounded-xl bg-neutral-900 font-semibold text-white">
+            + Новая лига
+          </Link>
+          <Link href={`/${lang}/admin/platform/admins`} className="flex min-h-12 items-center justify-center rounded-xl bg-white font-semibold ring-1 ring-neutral-300">
+            Админы
+          </Link>
+        </div>
+      )}
       <ul className="space-y-2">
         {leagues.map((l) => (
           <li key={l.slug}>

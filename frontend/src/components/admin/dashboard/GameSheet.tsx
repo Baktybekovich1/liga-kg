@@ -5,6 +5,7 @@ import { api, errorText } from "@/lib/api-client";
 import { formatTime } from "@/lib/format";
 import type { Dict } from "@/lib/i18n";
 import type { Game, VenueRef } from "@/lib/types";
+import { RefereeLinkBox } from "./RefereeLinkBox";
 import { BottomSheet, Button, Choice, ErrorBox, Field, Select, Stepper, TextInput, WarningBox } from "@/components/ui/controls";
 
 const STATUSES: Game["status"][] = ["scheduled", "live", "finished", "postponed", "cancelled", "forfeit"];
@@ -20,6 +21,7 @@ export function GameSheet({
   onClose,
   onSaved,
   onAddVenue,
+  protocolHref,
 }: {
   game: Game;
   venues: VenueRef[];
@@ -27,6 +29,7 @@ export function GameSheet({
   onClose: () => void;
   onSaved: (g: Game) => void;
   onAddVenue: (name: string) => Promise<VenueRef>;
+  protocolHref?: string;
 }) {
   const [date, setDate] = useState(game.date?.slice(0, 10) ?? "");
   const [time, setTime] = useState(formatTime(game.time) ?? "");
@@ -94,6 +97,7 @@ export function GameSheet({
   return (
     <BottomSheet open onClose={onClose} title={`${name1} — ${name2}`}>
       <div className="space-y-4">
+        {game.team1 && game.team2 && protocolHref && <RefereeLinkBox gameId={game.id} protocolHref={protocolHref} />}
         <div className="grid grid-cols-2 gap-3">
           <Field label="Дата">
             <TextInput type="date" value={date} onChange={(e) => setDate(e.target.value)} />

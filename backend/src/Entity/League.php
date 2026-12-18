@@ -59,6 +59,7 @@ class League implements ArchivableInterface, LeagueOwnedInterface
     // Path segments used by the frontend itself
     #[Assert\NotIdenticalTo('admin')]
     #[Assert\NotIdenticalTo('api')]
+    #[Assert\NotIdenticalTo('platform')]
     #[Groups(['league:read', 'league:write', 'league:ref'])]
     #[ApiProperty(identifier: true)]
     private string $slug = '';

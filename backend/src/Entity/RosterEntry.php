@@ -13,6 +13,7 @@ use ApiPlatform\Metadata\Post;
 use App\Entity\Traits\ArchivableTrait;
 use App\Entity\Traits\TimestampableTrait;
 use App\State\ArchiveProcessor;
+use App\State\RosterEntryWriteProcessor;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -32,7 +33,7 @@ use Symfony\Component\Validator\Constraints as Assert;
         new GetCollection(),
         new Get(),
         new Post(securityPostDenormalize: "is_granted('COMPETITION_STRUCTURE_EDIT', object)"),
-        new Patch(security: "is_granted('COMPETITION_EDIT', object)"),
+        new Patch(security: "is_granted('COMPETITION_EDIT', object)", processor: RosterEntryWriteProcessor::class),
         new Delete(security: "is_granted('COMPETITION_STRUCTURE_EDIT', object)", processor: ArchiveProcessor::class),
     ],
     normalizationContext: ['groups' => ['roster:read', 'player:ref']],

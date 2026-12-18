@@ -1,10 +1,11 @@
 import type { Dict } from "@/lib/i18n";
 import type { Game } from "@/lib/types";
 import { roundLabel } from "@/lib/format";
+import Link from "next/link";
 import { GameRow } from "./GameRow";
 
 // Playoff as stacked rounds: readable on a phone, no wide canvas
-export function Bracket({ games, t }: { games: Game[]; t: Dict }) {
+export function Bracket({ games, t, matchHref }: { games: Game[]; t: Dict; matchHref: (id: number) => string }) {
   const rounds = new Map<number, { label: string; number: number; games: Game[] }>();
   for (const g of games) {
     if (!rounds.has(g.round.id)) rounds.set(g.round.id, { label: roundLabel(g.round, t.round), number: g.round.number, games: [] });
@@ -24,7 +25,9 @@ export function Bracket({ games, t }: { games: Game[]; t: Dict }) {
                   {round.games.length > 1 && g.bracketSlot === 1 && round.label === "Финал" && (
                     <div className="px-4 pt-2 text-[11px] text-neutral-500">За 3-е место</div>
                   )}
+                  <Link href={matchHref(g.id)} className="block active:bg-neutral-50">
                   <GameRow game={g} t={t} />
+                </Link>
                 </li>
               ))}
           </ul>

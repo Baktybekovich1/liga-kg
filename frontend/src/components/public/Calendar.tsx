@@ -1,10 +1,11 @@
 import type { Dict } from "@/lib/i18n";
 import type { Game } from "@/lib/types";
 import { formatDate, roundLabel } from "@/lib/format";
+import Link from "next/link";
 import { GameRow } from "./GameRow";
 
 // Games grouped by round; a postponed game stays in its round ("game in reserve")
-export function Calendar({ games, t, lang }: { games: Game[]; t: Dict; lang: string }) {
+export function Calendar({ games, t, lang, matchHref }: { games: Game[]; t: Dict; lang: string; matchHref: (id: number) => string }) {
   const rounds = new Map<number, { label: string; games: Game[] }>();
   for (const g of games) {
     const key = g.round.id;
@@ -25,7 +26,9 @@ export function Calendar({ games, t, lang }: { games: Game[]; t: Dict; lang: str
                 <div className="px-4 pt-2 text-[11px] text-neutral-500">
                   {[formatDate(g.date, lang) ?? t.tba, g.effectiveVenue?.name].filter(Boolean).join(" · ")}
                 </div>
-                <GameRow game={g} t={t} />
+                <Link href={matchHref(g.id)} className="block active:bg-neutral-50">
+                  <GameRow game={g} t={t} />
+                </Link>
               </li>
             ))}
           </ul>

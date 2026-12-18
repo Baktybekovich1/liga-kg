@@ -8,6 +8,8 @@ import { StandingsTable } from "@/components/public/StandingsTable";
 import { Calendar } from "@/components/public/Calendar";
 import { Bracket } from "@/components/public/Bracket";
 import { RegulationView } from "@/components/public/RegulationView";
+import { Leaders } from "@/components/public/Leaders";
+import { LiveRefresh } from "@/components/public/LiveRefresh";
 
 type Params = { lang: string; league: string; competition: string };
 
@@ -38,6 +40,7 @@ export default async function CompetitionPage(props: PageProps<"/[lang]/[league]
     ...(hasTable ? [{ key: "table", label: t.table, href: `${base}?tab=table` }] : []),
     { key: "calendar", label: t.calendar, href: `${base}?tab=calendar` },
     ...(playoff ? [{ key: "bracket", label: t.bracket, href: `${base}?tab=bracket` }] : []),
+    ...(competition.regulation.trackGoals ? [{ key: "leaders", label: "Бомбардиры", href: `${base}?tab=leaders` }] : []),
     { key: "rules", label: t.rules, href: `${base}?tab=rules` },
   ];
   const active = items.some((i) => i.key === tab) ? tab : items[0].key;
@@ -57,10 +60,13 @@ export default async function CompetitionPage(props: PageProps<"/[lang]/[league]
     );
   } else if (active === "calendar") {
     const games = await apiGet<Game[]>(`/api/games?stage.competition=${competition.id}&itemsPerPage=200`);
-    content = <Calendar games={games} t={t} lang={lang} />;
+    content = <Calendar games={games} t={t} lang={lang} matchHref={(id) => `/${lang}/${league}/match/${id}`} />;
   } else if (active === "bracket" && playoff) {
     const games = await apiGet<Game[]>(`/api/games?stage=${playoff.id}&itemsPerPage=200`);
-    content = <Bracket games={games} t={t} />;
+    content = <Bracket games={games} t={t} matchHref={(id) => `/${lang}/${league}/match/${id}`} />;
+  } else if (active === "leaders") {
+    const leaders = await apiGet<{ goals: never[]; assists: never[] }>(`/api/competitions/${competition.id}/leaders`);
+    content = <Leaders goals={leaders.goals} assists={leaders.assists} lang={lang} />;
   } else {
     content = <RegulationView competition={competition} t={t} lang={lang} />;
   }
@@ -72,6 +78,7 @@ export default async function CompetitionPage(props: PageProps<"/[lang]/[league]
         <p className="text-xs text-neutral-500">{[competition.division?.name, competition.seasonLabel].filter(Boolean).join(" · ")}</p>
       </div>
       <Tabs items={items} active={active} />
+      {competition.status === "active" && competition.regulation.liveScore && <LiveRefresh topics={[`/competitions/${competition.id}`]} />}
       <div className="p-3">{content}</div>
     </main>
   );

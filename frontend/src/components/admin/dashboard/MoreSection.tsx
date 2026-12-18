@@ -1,0 +1,201 @@
+"use client";
+
+import { useState } from "react";
+import { api, errorText } from "@/lib/api-client";
+import type { Competition, CompetitionTeam } from "@/lib/types";
+import { BottomSheet, Button, Choice, ErrorBox, Field, Select, Stepper, TextInput } from "@/components/ui/controls";
+import { useResource } from "./useResource";
+
+type Suspension = { id: number; kind: string; playerName: string | null; teamName: string; gamesLeft: number | null; untilEnd: boolean; reason?: string | null };
+type Award = { id: number; name: string; kind: string; suggested: boolean; player: { id: number; displayName: string } | null };
+type Entry = { id: number; shirtNumber: number | null; competitionTeam: string; player: { id: number; displayName: string } };
+
+const KIND: Record<string, string> = { yellow_cards: "жёлтые", red_card: "красная", manual: "вручную" };
+
+// Disqualifications, awards and the competition lifecycle (finish → archive)
+export function MoreSection({ competition, teams, onChanged }: { competition: Competition; teams: CompetitionTeam[]; onChanged: (c: Competition) => void }) {
+  const suspensions = useResource<Suspension[]>(`/api/competitions/${competition.id}/suspensions`);
+  const awards = useResource<Award[]>(`/api/awards?competition=${competition.id}`);
+  const roster = useResource<Entry[]>(`/api/roster_entries?competition=${competition.id}&itemsPerPage=1000`);
+  const [open, setOpen] = useState<"suspension" | "award" | null>(null);
+  const [teamId, setTeamId] = useState("");
+  const [playerId, setPlayerId] = useState("");
+  const [untilEnd, setUntilEnd] = useState(false);
+  const [games, setGames] = useState(1);
+  const [reason, setReason] = useState("");
+  const [awardName, setAwardName] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  async function run(fn: () => Promise<unknown>) {
+    setError(null);
+    try {
+      await fn();
+      setOpen(null);
+      suspensions.reload();
+      awards.reload();
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }
+
+  const teamPlayers = (roster.data ?? []).filter((e) => e.competitionTeam === `/api/competition_teams/${teamId}`);
+
+  return (
+    <div className="space-y-5">
+      <section className="space-y-2">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-bold">Дисквалификации</h2>
+          <Button variant="secondary" className="min-h-10 text-sm" onClick={() => setOpen("suspension")}>
+            + Вручную
+          </Button>
+        </div>
+        <ul className="divide-y divide-neutral-100 rounded-2xl bg-white shadow-sm">
+          {(suspensions.data ?? []).map((s) => (
+            <li key={s.id} className="flex min-h-14 items-center gap-3 px-4 py-2">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium">{s.playerName ?? `Команда ${s.teamName}`}</span>
+                <span className="block text-xs text-neutral-500">
+                  {s.teamName} · {KIND[s.kind]} · {s.untilEnd ? "до конца турнира" : `осталось матчей: ${s.gamesLeft}`}
+                  {s.reason ? ` · ${s.reason}` : ""}
+                </span>
+              </span>
+              <button type="button" className="min-h-11 px-2 text-sm text-red-600" onClick={() => confirm("Снять дисквалификацию?") && run(() => api(`/api/competitions/${competition.id}/suspensions/${s.id}`, { method: "DELETE" }))}>
+                Снять
+              </button>
+            </li>
+          ))}
+          {suspensions.data?.length === 0 && <li className="p-4 text-sm text-neutral-500">Никто не дисквалифицирован</li>}
+        </ul>
+      </section>
+
+      <section className="space-y-2">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-bold">Награды</h2>
+          <Button variant="secondary" className="min-h-10 text-sm" onClick={() => setOpen("award")}>
+            + Награда
+          </Button>
+        </div>
+        <ul className="divide-y divide-neutral-100 rounded-2xl bg-white shadow-sm">
+          {(awards.data ?? []).map((a) => (
+            <li key={a.id} className="px-4 py-3">
+              <div className="font-medium">{a.name}</div>
+              <Select
+                value={a.player?.id ?? ""}
+                onChange={(e) => run(() => api(`/api/awards/${a.id}`, { method: "PATCH", body: { player: e.target.value ? `/api/players/${e.target.value}` : null } }))}
+              >
+                <option value="">— не выбран —</option>
+                {(roster.data ?? []).map((r) => (
+                  <option key={r.id} value={r.player.id}>
+                    {r.player.displayName}
+                  </option>
+                ))}
+              </Select>
+              {a.suggested && <p className="mt-1 text-xs text-amber-700">Предложено системой по статистике</p>}
+            </li>
+          ))}
+          {awards.data?.length === 0 && <li className="p-4 text-sm text-neutral-500">Пока нет. Бомбардир и ассистент предложатся при завершении.</li>}
+        </ul>
+      </section>
+
+      <section className="space-y-2">
+        {competition.status === "active" && (
+          <Button
+            variant="secondary"
+            className="w-full"
+            onClick={() =>
+              confirm("Завершить турнир? Система предложит бомбардира и ассистента.") &&
+              run(async () => {
+                await api(`/api/competitions/${competition.id}/finish`, { method: "POST", body: {} });
+                onChanged(await api<Competition>(`/api/competitions/${competition.id}`));
+              })
+            }
+          >
+            Завершить турнир
+          </Button>
+        )}
+        {competition.status === "finished" && (
+          <Button
+            variant="secondary"
+            className="w-full"
+            onClick={() =>
+              confirm("Отправить сезон в архив? Править его сможет только суперадмин.") &&
+              run(async () => {
+                await api(`/api/competitions/${competition.id}/archive`, { method: "POST", body: {} });
+                onChanged(await api<Competition>(`/api/competitions/${competition.id}`));
+              })
+            }
+          >
+            В архив
+          </Button>
+        )}
+        <ErrorBox message={error} />
+      </section>
+
+      <BottomSheet open={open === "suspension"} onClose={() => setOpen(null)} title="Дисквалификация">
+        <div className="space-y-3">
+          <Field label="Команда">
+            <Select value={teamId} onChange={(e) => (setTeamId(e.target.value), setPlayerId(""))}>
+              <option value="">—</option>
+              {teams.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Игрок" hint="Пусто — дисквалифицирована вся команда">
+            <Select value={playerId} onChange={(e) => setPlayerId(e.target.value)}>
+              <option value="">Вся команда</option>
+              {teamPlayers.map((r) => (
+                <option key={r.id} value={r.player.id}>
+                  {r.shirtNumber ?? "—"} · {r.player.displayName}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Choice
+            value={untilEnd ? 1 : 0}
+            onChange={(v) => setUntilEnd(v === 1)}
+            options={[
+              { value: 0, label: "На N матчей" },
+              { value: 1, label: "До конца турнира" },
+            ]}
+          />
+          {!untilEnd && <Stepper label="Матчей" value={games} min={1} max={50} onChange={setGames} />}
+          <Field label="Причина" hint="Видна только админам; публично — статус «дисквалифицирован»">
+            <TextInput value={reason} onChange={(e) => setReason(e.target.value)} />
+          </Field>
+          <ErrorBox message={error} />
+          <Button
+            className="w-full"
+            disabled={!teamId || !reason.trim()}
+            onClick={() =>
+              run(() =>
+                api(`/api/competitions/${competition.id}/suspensions`, {
+                  method: "POST",
+                  body: { competitionTeamId: Number(teamId), playerId: playerId ? Number(playerId) : null, untilEnd, games, reason },
+                }),
+              )
+            }
+          >
+            Дисквалифицировать
+          </Button>
+        </div>
+      </BottomSheet>
+
+      <BottomSheet open={open === "award"} onClose={() => setOpen(null)} title="Новая награда">
+        <div className="space-y-3">
+          <TextInput placeholder="Например, «Самый спокойный»" value={awardName} onChange={(e) => setAwardName(e.target.value)} />
+          <ErrorBox message={error} />
+          <Button
+            className="w-full"
+            disabled={!awardName.trim()}
+            onClick={() => run(() => api("/api/awards", { method: "POST", body: { competition: `/api/competitions/${competition.id}`, name: awardName.trim() } }))}
+          >
+            Добавить
+          </Button>
+        </div>
+      </BottomSheet>
+    </div>
+  );
+}

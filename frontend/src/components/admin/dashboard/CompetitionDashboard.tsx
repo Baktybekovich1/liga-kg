@@ -10,6 +10,10 @@ import { useResource } from "./useResource";
 import { TeamsSection } from "./TeamsSection";
 import { StageCard } from "./StageCard";
 import { StageSchedule } from "./StageSchedule";
+import { RostersSection } from "./RostersSection";
+import { MoreSection } from "./MoreSection";
+
+const TAB_LABEL = { setup: "Стадии", rosters: "Составы", schedule: "Матчи", more: "Ещё" } as const;
 
 const STATUS_LABEL: Record<Competition["status"], string> = {
   draft: "Черновик",
@@ -21,7 +25,7 @@ const STATUS_LABEL: Record<Competition["status"], string> = {
 export function CompetitionDashboard({ lang, t, initial }: { lang: string; t: Dict; initial: Competition }) {
   const [competition, setCompetition] = useState(initial);
   const [version, setVersion] = useState(0);
-  const [tab, setTab] = useState<"setup" | "schedule">("setup");
+  const [tab, setTab] = useState<"setup" | "rosters" | "schedule" | "more">("setup");
   const [error, setError] = useState<string | null>(null);
   const teams = useResource<CompetitionTeam[]>(`/api/competition_teams?competition=${competition.id}&itemsPerPage=200`);
   const venues = useResource<VenueRef[]>(`/api/venues?league.slug=${competition.league.slug}&itemsPerPage=200`);
@@ -67,19 +71,21 @@ export function CompetitionDashboard({ lang, t, initial }: { lang: string; t: Di
       )}
       <ErrorBox message={error} />
 
-      <div className="grid grid-cols-2 gap-1 rounded-xl bg-neutral-200 p-1">
-        {(["setup", "schedule"] as const).map((k) => (
+      <div className="grid grid-cols-4 gap-1 rounded-xl bg-neutral-200 p-1">
+        {(["setup", "rosters", "schedule", "more"] as const).map((k) => (
           <button
             key={k}
             type="button"
             onClick={() => setTab(k)}
             className={`min-h-11 rounded-lg text-sm font-semibold ${tab === k ? "bg-white shadow-sm" : "text-neutral-600"}`}
           >
-            {k === "setup" ? "Команды и стадии" : "Расписание"}
+            {TAB_LABEL[k]}
           </button>
         ))}
       </div>
 
+      {tab === "rosters" && <RostersSection competition={competition} teams={teams.data ?? []} onTeamsChanged={teams.reload} />}
+      {tab === "more" && <MoreSection competition={competition} teams={teams.data ?? []} onChanged={setCompetition} />}
       {tab === "setup" ? (
         <>
           <TeamsSection competition={competition} teams={teams.data ?? []} onChange={teams.reload} />
@@ -101,6 +107,7 @@ export function CompetitionDashboard({ lang, t, initial }: { lang: string; t: Di
           </section>
         </>
       ) : (
+        tab === "schedule" &&
         competition.stages.map((stage) => (
           <section key={stage.id} className="space-y-2">
             <h2 className="text-lg font-bold">{stage.name}</h2>
@@ -112,6 +119,7 @@ export function CompetitionDashboard({ lang, t, initial }: { lang: string; t: Di
               t={t}
               onAddVenue={addVenue}
               version={version}
+              leagueSlug={competition.league.slug}
             />
           </section>
         ))

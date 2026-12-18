@@ -6,11 +6,16 @@ use App\Dto\GenerateScheduleInput;
 use App\Entity\Competition;
 use App\Entity\CompetitionTeam;
 use App\Entity\CompetitionTemplate;
+use App\Entity\GameEvent;
+use App\Entity\GameLineupEntry;
+use App\Entity\Player;
+use App\Entity\RosterEntry;
 use App\Entity\League;
 use App\Entity\Stage;
 use App\Entity\Team;
 use App\Entity\User;
 use App\Entity\Venue;
+use App\Enum\GameEventType;
 use App\Enum\GameStatus;
 use App\Enum\LeagueStatus;
 use App\Enum\ScoreSource;
@@ -29,6 +34,9 @@ final class DemoFixtures extends Fixture
 {
     private const TEAMS = ['Кемин', 'Шамшы', 'Боролдой', 'Кызыл-Суу', 'Ак-Түз', 'Орловка', 'Кочкорбаев', 'Жаңы-Алыш'];
     private const COLORS = ['#c62828', '#1565c0', '#2e7d32', '#f9a825', '#6a1b9a', '#ef6c00', '#00838f', '#37474f'];
+
+    private const LAST_NAMES = ['Асанов', 'Усенов', 'Токтогулов', 'Иманов', 'Жумабеков', 'Садыков', 'Мамытов', 'Бакиров', 'Осмонов', 'Абдыкадыров', 'Кадыров', 'Турдубаев', 'Эркинов', 'Сыдыков', 'Алыбаев', 'Чыныбеков', 'Райымбеков'];
+    private const FIRST_NAMES = ['Бакыт', 'Эрлан', 'Нурлан', 'Азат', 'Айбек', 'Тимур', 'Руслан', 'Мирлан', 'Данияр', 'Улан', 'Канат', 'Самат', 'Эмир'];
 
     public function __construct(
         private readonly UserPasswordHasherInterface $hasher,
@@ -71,12 +79,22 @@ final class DemoFixtures extends Fixture
         $manager->persist($rr);
         $manager->persist($po);
 
+        $roster = [];
         foreach (self::TEAMS as $i => $name) {
             $team = (new Team())->setName($name)->setKitColor(self::COLORS[$i]);
             $manager->persist($team);
             $ct = (new CompetitionTeam())->setCompetition($competition)->setTeam($team);
             $competition->getTeams()->add($ct);
             $manager->persist($ct);
+            // 8 players per team
+            foreach (range(1, 8) as $n) {
+                $player = (new Player())
+                    ->setLastName(self::LAST_NAMES[($i * 8 + $n) % count(self::LAST_NAMES)])
+                    ->setFirstName(self::FIRST_NAMES[($i * 3 + $n) % count(self::FIRST_NAMES)]);
+                $manager->persist($player);
+                $manager->persist((new RosterEntry())->setCompetitionTeam($ct)->setPlayer($player)->setShirtNumber($n * ($n > 1 ? 2 : 1)));
+                $roster[spl_object_id($ct)][] = $player;
+            }
         }
         $manager->flush();
 
@@ -94,8 +112,26 @@ final class DemoFixtures extends Fixture
                 $game->setPublished(true)->setTime(new \DateTimeImmutable(sprintf('%02d:00', 10 + $k)));
                 if ($r < 4) {
                     $game->setStatus(GameStatus::Finished)->setScore(mt_rand(0, 5), mt_rand(0, 4), ScoreSource::Referee);
+                    $game->close();
+                    $game->markProcessed();
                 } elseif (4 === $r && 0 === $k) {
                     $game->setStatus(GameStatus::Live)->setScore(1, 1, ScoreSource::Referee);
+                } else {
+                    continue;
+                }
+                // Goal events matching the score, scorers from the rosters
+                foreach ([1 => $game->getScore1(), 2 => $game->getScore2()] as $side => $goals) {
+                    $ct = $game->getTeam($side);
+                    $players = $roster[spl_object_id($ct)];
+                    foreach ($players as $p) {
+                        $manager->persist(new GameLineupEntry($game, $ct, $p, null));
+                    }
+                    for ($g = 0; $g < $goals; ++$g) {
+                        $manager->persist((new GameEvent($game, $ct, GameEventType::Goal, ScoreSource::Referee))->setPlayer($players[mt_rand(1, 7)]));
+                    }
+                    if (mt_rand(0, 2) === 0) {
+                        $manager->persist((new GameEvent($game, $ct, GameEventType::YellowCard, ScoreSource::Referee))->setPlayer($players[mt_rand(1, 7)]));
+                    }
                 }
             }
         }
