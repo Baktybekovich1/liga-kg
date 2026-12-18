@@ -165,8 +165,9 @@ export function CompetitionWizard({
                 onClick={() => pickSource(`t${tpl.id}`)}
                 className={`block w-full rounded-2xl p-4 text-left ring-2 ${sourceKey === `t${tpl.id}` ? "bg-white ring-neutral-900" : "bg-white ring-transparent"}`}
               >
-                <span className="block font-semibold">{tpl.name}</span>
-                {tpl.description && <span className="text-sm text-neutral-500">{tpl.description}</span>}
+                {/* Built-in templates are translated; league templates show their own text */}
+                <span className="block font-semibold">{tpl.builtIn ? tr(tpl.name) : tpl.name}</span>
+                {tpl.description && <span className="text-sm text-neutral-500">{tpl.builtIn ? tr(tpl.description) : tpl.description}</span>}
               </button>
             ))}
             {competitions.length > 0 && (

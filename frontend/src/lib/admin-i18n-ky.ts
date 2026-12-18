@@ -1,6 +1,12 @@
 // Kyrgyz translation of the admin and referee UI. Keys are the Russian source strings.
 // Machine-assisted draft: have it proofread by a native speaker before release.
 export const kyAdmin: Record<string, string> = {
+  // Built-in competition templates (names/descriptions come from the database)
+  "Все играют со всеми, места по таблице.": "Баары бири-бири менен ойнойт, орундар таблица боюнча.",
+  "Круг + плей-офф топ-4": "Айлампа + топ-4 плей-офф",
+  "Круг, затем полуфиналы и финал для первой четвёрки.": "Айлампа, андан кийин биринчи төртөө үчүн жарым финал жана финал.",
+  "Группы + плей-офф": "Топтор + плей-офф",
+  "Две группы, по двое лучших выходят в плей-офф (A1–B2, B1–A2).": "Эки топ, ар биринен эки мыкты команда плей-оффко чыгат (A1–B2, B1–A2).",
   "+ Админ": "+ Админ",
   "+ Вручную": "+ Кол менен",
   "+ Дивизион": "+ Дивизион",
