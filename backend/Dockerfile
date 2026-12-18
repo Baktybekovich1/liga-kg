@@ -16,6 +16,7 @@ RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-pr
 COPY . .
 RUN composer dump-autoload --classmap-authoritative --no-dev \
     && composer run-script --no-dev post-install-cmd \
-    && chown -R www-data:www-data var
+    && mkdir -p -m 0755 public/uploads \
+    && chown -R www-data:www-data var public/uploads
 
 CMD ["php-fpm"]

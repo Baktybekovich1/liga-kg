@@ -18,7 +18,8 @@ export function LiveRefresh({ topics }: { topics: string[] }) {
   useEffect(() => {
     if (typeof EventSource === "undefined") return;
     const url = new URL(HUB, window.location.origin);
-    key.split("|").forEach((t) => url.searchParams.append("topic", t));
+    // Mercure 1.x subscribe parameter (older hubs used "topic")
+    key.split("|").forEach((t) => url.searchParams.append("match", t));
     const source = new EventSource(url);
     source.onmessage = () => {
       if (timer.current) return;

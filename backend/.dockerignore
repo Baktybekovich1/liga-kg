@@ -1,4 +1,5 @@
-var/
-vendor/
 .env.local
 config/jwt/*.pem
+public/uploads/
+var/
+vendor/

@@ -41,8 +41,11 @@ final class MediaTest extends ApiTestCase
             'extra' => ['files' => ['file' => $this->jpeg('me.jpg')]],
         ])->toArray();
         self::assertStringEndsWith('.webp', $res['url']);
-        $file = static::getContainer()->getParameter('kernel.project_dir').'/public'.$res['url'];
+        $file = static::getContainer()->getParameter('media_local_dir').substr($res['url'], strlen('/uploads'));
         self::assertFileExists($file);
+        // nginx runs as another user: the file and its folder must be world-readable
+        self::assertSame(0o004, fileperms($file) & 0o004);
+        self::assertSame(0o005, fileperms(dirname($file)) & 0o005);
         [$w, $h] = getimagesize($file);
         self::assertSame(800, max($w, $h), 'phone photo downscaled');
 
