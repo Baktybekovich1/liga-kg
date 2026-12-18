@@ -11,6 +11,7 @@ use App\Entity\GameLineupEntry;
 use App\Entity\Player;
 use App\Entity\RosterEntry;
 use App\Entity\League;
+use App\Entity\SocialTemplate;
 use App\Entity\Stage;
 use App\Entity\Team;
 use App\Entity\User;
@@ -46,6 +47,12 @@ final class DemoFixtures extends Fixture
 
     public function load(ObjectManager $manager): void
     {
+        // Purge wipes built-in Instagram templates as well
+        foreach (['announcement' => 'Анонс матча', 'result' => 'Результат', 'playoff_stage' => 'Стадия плей-офф', 'champion' => 'Чемпион'] as $type => $name) {
+            $manager->persist((new SocialTemplate())->setName($name)->setType($type)
+                ->setMarkup((string) file_get_contents(__DIR__.'/../../templates/social/'.$type.'.html.twig')));
+        }
+
         // Purge wipes the templates seeded by the migration: put them back
         foreach (CompetitionCloner::builtInTemplates() as $t) {
             $manager->persist((new CompetitionTemplate())->setName($t['name'])->setDescription($t['description'])->setStages($t['stages']));

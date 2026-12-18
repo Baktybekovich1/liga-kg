@@ -1,0 +1,13 @@
+<div class="canvas {{ format }}">
+  {% if background %}<div class="bg" style="background-image:url('{{ background }}')"></div>{% endif %}
+  <div class="layer">
+    <div class="league">{% if league.logo %}<img src="{{ league.logo }}">{% endif %}{{ league.name }}</div>
+    <div class="kicker">{{ competition }}</div>
+  </div>
+  <div class="layer">
+    <div style="font-size:200px">🏆</div>
+    {% if champion.logo %}<img class="logo" style="width:260px;height:260px;margin:30px" src="{{ champion.logo }}">{% endif %}
+    <div class="big">{{ champion.name }}</div>
+  </div>
+  <div class="layer kicker">Чемпион!</div>
+</div>

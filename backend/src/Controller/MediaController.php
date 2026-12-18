@@ -4,6 +4,9 @@ namespace App\Controller;
 
 use App\Entity\Competition;
 use App\Entity\CompetitionTeam;
+use App\Entity\Game;
+use App\Entity\GalleryPhoto;
+use App\Entity\Round;
 use App\Entity\League;
 use App\Entity\Player;
 use App\Entity\RosterEntry;
@@ -56,6 +59,39 @@ final class MediaController extends AbstractController
         $this->denyAccessUnlessGranted(LeagueAccessVoter::LEAGUE_EDIT, $league);
 
         return $this->store($request, 'leagues', 'cover' === $kind ? 1600 : 512, fn (string $url) => 'cover' === $kind ? $league->setCoverUrl($url) : $league->setLogoUrl($url));
+    }
+
+    /**
+     * Gallery: many photos of a game or a round at once (no limit).
+     */
+    #[Route('/api/{kind}/{id}/photos', methods: ['POST'], requirements: ['kind' => 'games|rounds', 'id' => '\d+'])]
+    public function gallery(string $kind, int $id, Request $request): JsonResponse
+    {
+        $target = $this->em->find('games' === $kind ? Game::class : Round::class, $id) ?? throw $this->createNotFoundException();
+        $this->denyAccessUnlessGranted(LeagueAccessVoter::NEWS_EDIT, $target);
+        $added = 0;
+        $failed = [];
+        $order = (int) $this->em->getConnection()->fetchOne(
+            sprintf('SELECT COALESCE(MAX(sort_order), 0) FROM gallery_photo WHERE %s_id = ?', 'games' === $kind ? 'game' : 'round'),
+            [$id],
+        );
+        /** @var list<UploadedFile> $files */
+        $files = $request->files->all('files');
+        foreach ($files as $file) {
+            try {
+                $url = $this->media->storeImage($file, 'gallery', 1600);
+            } catch (TournamentException) {
+                $failed[] = $file->getClientOriginalName();
+                continue;
+            }
+            $photo = new GalleryPhoto($target->getLeague(), $url, $target instanceof Game ? $target : null, $target instanceof Round ? $target : null);
+            $photo->setSortOrder(++$order);
+            $this->em->persist($photo);
+            ++$added;
+        }
+        $this->em->flush();
+
+        return $this->json(['added' => $added, 'failed' => $failed], Response::HTTP_CREATED);
     }
 
     // Free-standing image (news photo): stored and returned, attached by the caller

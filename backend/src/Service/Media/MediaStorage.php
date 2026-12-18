@@ -55,6 +55,28 @@ final readonly class MediaStorage
         return rtrim($this->publicUrl, '/').'/'.$path;
     }
 
+    /**
+     * Inline a locally stored image as a data URI (headless Chrome can't reach relative URLs).
+     * Absolute URLs are returned unchanged.
+     */
+    public function inline(?string $url): ?string
+    {
+        if (null === $url || '' === $url) {
+            return null;
+        }
+        $prefix = rtrim($this->publicUrl, '/').'/';
+        if (!str_starts_with($url, $prefix) || str_contains($url, '..')) {
+            return $url;
+        }
+        try {
+            $path = substr($url, strlen($prefix));
+
+            return 'data:'.$this->storage->mimeType($path).';base64,'.base64_encode($this->storage->read($path));
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
     private function downscale(\GdImage $image, int $maxSide): \GdImage
     {
         $w = imagesx($image);

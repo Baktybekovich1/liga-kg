@@ -36,6 +36,7 @@ services:
       S3_ENDPOINT: ${S3_ENDPOINT:-}
       S3_KEY: ${S3_KEY:-}
       S3_SECRET: ${S3_SECRET:-}
+      GOTENBERG_URL: http://gotenberg:3000
     volumes:
       # JWT key pair generated once with: docker compose run --rm php bin/console lexik:jwt:generate-keypair
       - jwt_keys:/srv/app/config/jwt
@@ -65,6 +66,11 @@ services:
       S3_KEY: ${S3_KEY:-}
       S3_SECRET: ${S3_SECRET:-}
     depends_on: [database, redis]
+
+  # Headless Chrome for Instagram images (Twig → HTML → PNG)
+  gotenberg:
+    image: gotenberg/gotenberg:8
+    restart: unless-stopped
 
   mercure:
     image: dunglas/mercure

@@ -1,0 +1,14 @@
+<div class="canvas {{ format }}">
+  {% if background %}<div class="bg" style="background-image:url('{{ background }}')"></div>{% endif %}
+  <div class="layer">
+    <div class="league">{% if league.logo %}<img src="{{ league.logo }}">{% endif %}{{ league.name }}</div>
+    <div class="kicker">Результат · {{ round }}</div>
+  </div>
+  <div class="layer teams">
+    {% for t in teams %}
+      <div class="team">{% if t.logo %}<img class="logo" src="{{ t.logo }}">{% else %}<div class="logo initials">{{ t.name|slice(0, 2)|upper }}</div>{% endif %}{{ t.name }}</div>
+      {% if loop.first %}<div class="center">{{ score1 }}:{{ score2 }}</div>{% endif %}
+    {% endfor %}
+  </div>
+  <div class="layer meta">{% if penalties %}Пенальти {{ penalties }}<br>{% endif %}{{ scorers|join(' · ') }}</div>
+</div>

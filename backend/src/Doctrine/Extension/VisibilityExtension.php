@@ -15,6 +15,7 @@ use App\Entity\Division;
 use App\Entity\Game;
 use App\Entity\GameEvent;
 use App\Entity\GroupTeam;
+use App\Entity\GalleryPhoto;
 use App\Entity\League;
 use App\Entity\NewsPost;
 use App\Entity\RosterEntry;
@@ -52,6 +53,7 @@ final readonly class VisibilityExtension implements QueryCollectionExtensionInte
         Round::class => ['competition' => 'stage.competition', 'published' => true],
         Game::class => ['competition' => 'stage.competition', 'published' => true],
         GameEvent::class => ['competition' => 'game.stage.competition', 'published' => false, 'via' => 'game'],
+        GalleryPhoto::class => ['competition' => null, 'league' => 'league', 'published' => false],
         NewsPost::class => ['competition' => null, 'league' => 'league', 'published' => false, 'notHidden' => true],
     ];
 
