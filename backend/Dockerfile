@@ -1,8 +1,9 @@
 # PHP-FPM image for the Symfony API
 FROM php:8.4-fpm-alpine
 
-RUN apk add --no-cache icu-dev postgresql-dev libzip-dev $PHPIZE_DEPS \
-    && docker-php-ext-install intl pdo_pgsql zip opcache \
+RUN apk add --no-cache icu-dev postgresql-dev libzip-dev libpng-dev libjpeg-turbo-dev libwebp-dev freetype-dev $PHPIZE_DEPS \
+    && docker-php-ext-configure gd --with-jpeg --with-webp \
+    && docker-php-ext-install intl pdo_pgsql zip opcache gd \
     && pecl install redis && docker-php-ext-enable redis \
     && apk del $PHPIZE_DEPS
 

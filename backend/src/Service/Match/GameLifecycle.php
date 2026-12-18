@@ -20,6 +20,7 @@ final readonly class GameLifecycle
         private SuspensionService $suspensions,
         private PlayoffService $playoff,
         private MessageBusInterface $bus,
+        private \App\Service\NewsGenerator $news,
     ) {
     }
 
@@ -36,6 +37,7 @@ final readonly class GameLifecycle
             $game->markProcessed();
         }
         $this->playoff->advance($game);
+        $this->news->forGame($game);
         $this->em->flush();
 
         if ($game->getId() && $game->getCompetition()?->getId()) {

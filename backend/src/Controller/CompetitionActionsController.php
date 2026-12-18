@@ -32,6 +32,9 @@ final class CompetitionActionsController extends AbstractController
         private readonly EntityManagerInterface $em,
         private readonly SuspensionService $suspensions,
         private readonly AccessGuard $guard,
+        private readonly \App\Service\NewsGenerator $news,
+        private readonly \App\Service\Tournament\PlayoffService $playoff,
+        private readonly \App\Service\Tournament\StandingsService $standings,
     ) {
     }
 
@@ -128,9 +131,35 @@ final class CompetitionActionsController extends AbstractController
             $award->suggest($this->em->find(Player::class, $leader['playerId']), $this->em->find(CompetitionTeam::class, $leader['teamId']));
             $this->em->persist($award);
         }
+        if ($champion = $this->champion($competition)) {
+            $this->news->champion($competition, $champion);
+        }
         $this->em->flush();
 
-        return $this->json(['status' => $competition->getStatus()->value]);
+        return $this->json(['status' => $competition->getStatus()->value, 'champion' => $champion]);
+    }
+
+    private function champion(Competition $competition): ?string
+    {
+        $stages = array_values(array_filter($competition->getStages()->toArray(), static fn ($s) => !$s->isArchived()));
+        $last = end($stages);
+        if (!$last) {
+            return null;
+        }
+        if (\App\Enum\StageType::Playoff === $last->getType()) {
+            $final = null;
+            foreach ($last->getRounds() as $round) {
+                $final = $round;
+            }
+            $games = array_values(array_filter($final?->getGames()->toArray() ?? [], static fn ($g) => 0 === $g->getBracketSlot()));
+            usort($games, static fn ($a, $b) => $a->getLeg() <=> $b->getLeg());
+
+            return $games ? $this->playoff->tieWinner($games, $last->getPlayoffLegs())?->getName() : null;
+        }
+        $group = $last->getGroups()->first();
+        $rows = $group ? $this->standings->rowsForGroup($group, true) : [];
+
+        return 1 === $last->getGroups()->count() && $rows ? $rows[0]->team->name : null;
     }
 
     // Closed season → read-only archive (only the super admin edits it afterwards)

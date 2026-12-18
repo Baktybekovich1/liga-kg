@@ -20,7 +20,11 @@ const nextConfig: NextConfig = {
   },
   // Browser talks to /api on the same origin, so httpOnly JWT cookies are first-party
   async rewrites() {
-    return [{ source: "/api/:path*", destination: `${apiUrl}/api/:path*` }];
+    return [
+      { source: "/api/:path*", destination: `${apiUrl}/api/:path*` },
+      // Locally uploaded media (production serves them from S3/CDN via MEDIA_PUBLIC_URL)
+      { source: "/uploads/:path*", destination: `${apiUrl}/uploads/:path*` },
+    ];
   },
   images: {
     remotePatterns: [{ protocol: "https", hostname: "**" }],

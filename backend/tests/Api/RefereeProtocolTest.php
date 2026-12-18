@@ -164,6 +164,18 @@ final class RefereeProtocolTest extends ApiTestCase
         self::assertSame(['playerId' => $scorer, 'count' => 2], ['playerId' => $leaders['goals'][0]['playerId'], 'count' => $leaders['goals'][0]['count']]);
         self::assertSame(2, $leaders['assists'][0]['count']);
 
+        // Auto result card generated once the round is published
+        $news = $this->req($client, 'GET', '/api/news_posts?league.slug=kemin')->toArray();
+        self::assertCount(1, $news);
+        self::assertSame('result', $news[0]['kind']);
+        self::assertStringContainsString('2:0', $news[0]['title']);
+        self::assertStringContainsString('(2)', $news[0]['body']);
+
+        // Admin hides it: gone for the public, still there for admins
+        $this->req($client, 'PATCH', "/api/news_posts/{$news[0]['id']}", $admin, ['json' => ['hidden' => true]]);
+        self::assertCount(0, $this->req($client, 'GET', '/api/news_posts?league.slug=kemin')->toArray());
+        self::assertCount(1, $this->req($client, 'GET', '/api/news_posts?league.slug=kemin', $admin)->toArray());
+
         $profile = $this->req($client, 'GET', "/api/players/$scorer/profile")->toArray();
         self::assertSame(2, $profile['competitions'][0]['goals']);
         self::assertSame(1, $profile['competitions'][0]['games']);
