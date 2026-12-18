@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTr } from "@/lib/admin-i18n";
 import { api, errorText } from "@/lib/api-client";
 import type { Competition, CompetitionTeam } from "@/lib/types";
 import { BottomSheet, Button, Choice, ErrorBox, Field, Select, Stepper, TextInput } from "@/components/ui/controls";
@@ -15,6 +16,7 @@ const KIND: Record<string, string> = { yellow_cards: "жёлтые", red_card: "
 
 // Disqualifications, awards and the competition lifecycle (finish → archive)
 export function MoreSection({ competition, teams, onChanged }: { competition: Competition; teams: CompetitionTeam[]; onChanged: (c: Competition) => void }) {
+  const tr = useTr();
   const suspensions = useResource<Suspension[]>(`/api/competitions/${competition.id}/suspensions`);
   const awards = useResource<Award[]>(`/api/awards?competition=${competition.id}`);
   const roster = useResource<Entry[]>(`/api/roster_entries?competition=${competition.id}&itemsPerPage=1000`);
@@ -46,35 +48,35 @@ export function MoreSection({ competition, teams, onChanged }: { competition: Co
     <div className="space-y-5">
       <section className="space-y-2">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold">Дисквалификации</h2>
+          <h2 className="text-lg font-bold">{tr("Дисквалификации")}</h2>
           <Button variant="secondary" className="min-h-10 text-sm" onClick={() => setOpen("suspension")}>
-            + Вручную
+            {tr("+ Вручную")}
           </Button>
         </div>
         <ul className="divide-y divide-neutral-100 rounded-2xl bg-white shadow-sm">
           {(suspensions.data ?? []).map((s) => (
             <li key={s.id} className="flex min-h-14 items-center gap-3 px-4 py-2">
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium">{s.playerName ?? `Команда ${s.teamName}`}</span>
+                <span className="block truncate font-medium">{s.playerName ?? `${tr("Команда")} ${s.teamName}`}</span>
                 <span className="block text-xs text-neutral-500">
-                  {s.teamName} · {KIND[s.kind]} · {s.untilEnd ? "до конца турнира" : `осталось матчей: ${s.gamesLeft}`}
+                  {s.teamName} · {tr(KIND[s.kind])} · {s.untilEnd ? tr("до конца турнира") : `${tr("осталось матчей")}: ${s.gamesLeft}`}
                   {s.reason ? ` · ${s.reason}` : ""}
                 </span>
               </span>
-              <button type="button" className="min-h-11 px-2 text-sm text-red-600" onClick={() => confirm("Снять дисквалификацию?") && run(() => api(`/api/competitions/${competition.id}/suspensions/${s.id}`, { method: "DELETE" }))}>
-                Снять
+              <button type="button" className="min-h-11 px-2 text-sm text-red-600" onClick={() => confirm(tr("Снять дисквалификацию?")) && run(() => api(`/api/competitions/${competition.id}/suspensions/${s.id}`, { method: "DELETE" }))}>
+                {tr("Снять")}
               </button>
             </li>
           ))}
-          {suspensions.data?.length === 0 && <li className="p-4 text-sm text-neutral-500">Никто не дисквалифицирован</li>}
+          {suspensions.data?.length === 0 && <li className="p-4 text-sm text-neutral-500">{tr("Никто не дисквалифицирован")}</li>}
         </ul>
       </section>
 
       <section className="space-y-2">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold">Награды</h2>
+          <h2 className="text-lg font-bold">{tr("Награды")}</h2>
           <Button variant="secondary" className="min-h-10 text-sm" onClick={() => setOpen("award")}>
-            + Награда
+            {tr("+ Награда")}
           </Button>
         </div>
         <ul className="divide-y divide-neutral-100 rounded-2xl bg-white shadow-sm">
@@ -85,17 +87,17 @@ export function MoreSection({ competition, teams, onChanged }: { competition: Co
                 value={a.player?.id ?? ""}
                 onChange={(e) => run(() => api(`/api/awards/${a.id}`, { method: "PATCH", body: { player: e.target.value ? `/api/players/${e.target.value}` : null } }))}
               >
-                <option value="">— не выбран —</option>
+                <option value="">{tr("— не выбран —")}</option>
                 {(roster.data ?? []).map((r) => (
                   <option key={r.id} value={r.player.id}>
                     {r.player.displayName}
                   </option>
                 ))}
               </Select>
-              {a.suggested && <p className="mt-1 text-xs text-amber-700">Предложено системой по статистике</p>}
+              {a.suggested && <p className="mt-1 text-xs text-amber-700">{tr("Предложено системой по статистике")}</p>}
             </li>
           ))}
-          {awards.data?.length === 0 && <li className="p-4 text-sm text-neutral-500">Пока нет. Бомбардир и ассистент предложатся при завершении.</li>}
+          {awards.data?.length === 0 && <li className="p-4 text-sm text-neutral-500">{tr("Пока нет. Бомбардир и ассистент предложатся при завершении.")}</li>}
         </ul>
       </section>
 
@@ -105,19 +107,19 @@ export function MoreSection({ competition, teams, onChanged }: { competition: Co
             variant="secondary"
             className="w-full"
             onClick={() =>
-              confirm("Завершить турнир? Система предложит бомбардира и ассистента.") &&
+              confirm(tr("Завершить турнир? Система предложит бомбардира и ассистента.")) &&
               run(async () => {
                 await api(`/api/competitions/${competition.id}/finish`, { method: "POST", body: {} });
                 onChanged(await api<Competition>(`/api/competitions/${competition.id}`));
               })
             }
           >
-            Завершить турнир
+            {tr("Завершить турнир")}
           </Button>
         )}
         {(competition.status === "finished" || competition.status === "archived") && (
           <Button variant="secondary" className="w-full" onClick={() => setChampionImage(true)}>
-            Картинка «Чемпион» для Instagram
+            {tr("Картинка «Чемпион» для Instagram")}
           </Button>
         )}
         {championImage && <SocialImageSheet kinds={["champion"]} targetId={competition.id} onClose={() => setChampionImage(false)} />}
@@ -126,22 +128,22 @@ export function MoreSection({ competition, teams, onChanged }: { competition: Co
             variant="secondary"
             className="w-full"
             onClick={() =>
-              confirm("Отправить сезон в архив? Править его сможет только суперадмин.") &&
+              confirm(tr("Отправить сезон в архив? Править его сможет только суперадмин.")) &&
               run(async () => {
                 await api(`/api/competitions/${competition.id}/archive`, { method: "POST", body: {} });
                 onChanged(await api<Competition>(`/api/competitions/${competition.id}`));
               })
             }
           >
-            В архив
+            {tr("В архив")}
           </Button>
         )}
         <ErrorBox message={error} />
       </section>
 
-      <BottomSheet open={open === "suspension"} onClose={() => setOpen(null)} title="Дисквалификация">
+      <BottomSheet open={open === "suspension"} onClose={() => setOpen(null)} title={tr("Дисквалификация")}>
         <div className="space-y-3">
-          <Field label="Команда">
+          <Field label={tr("Команда")}>
             <Select value={teamId} onChange={(e) => (setTeamId(e.target.value), setPlayerId(""))}>
               <option value="">—</option>
               {teams.map((t) => (
@@ -151,9 +153,9 @@ export function MoreSection({ competition, teams, onChanged }: { competition: Co
               ))}
             </Select>
           </Field>
-          <Field label="Игрок" hint="Пусто — дисквалифицирована вся команда">
+          <Field label={tr("Игрок")} hint={tr("Пусто — дисквалифицирована вся команда")}>
             <Select value={playerId} onChange={(e) => setPlayerId(e.target.value)}>
-              <option value="">Вся команда</option>
+              <option value="">{tr("Вся команда")}</option>
               {teamPlayers.map((r) => (
                 <option key={r.id} value={r.player.id}>
                   {r.shirtNumber ?? "—"} · {r.player.displayName}
@@ -165,12 +167,12 @@ export function MoreSection({ competition, teams, onChanged }: { competition: Co
             value={untilEnd ? 1 : 0}
             onChange={(v) => setUntilEnd(v === 1)}
             options={[
-              { value: 0, label: "На N матчей" },
-              { value: 1, label: "До конца турнира" },
+              { value: 0, label: tr("На N матчей") },
+              { value: 1, label: tr("До конца турнира") },
             ]}
           />
-          {!untilEnd && <Stepper label="Матчей" value={games} min={1} max={50} onChange={setGames} />}
-          <Field label="Причина" hint="Видна только админам; публично — статус «дисквалифицирован»">
+          {!untilEnd && <Stepper label={tr("Матчей")} value={games} min={1} max={50} onChange={setGames} />}
+          <Field label={tr("Причина")} hint={tr("Видна только админам; публично — статус «дисквалифицирован»")}>
             <TextInput value={reason} onChange={(e) => setReason(e.target.value)} />
           </Field>
           <ErrorBox message={error} />
@@ -186,21 +188,21 @@ export function MoreSection({ competition, teams, onChanged }: { competition: Co
               )
             }
           >
-            Дисквалифицировать
+            {tr("Дисквалифицировать")}
           </Button>
         </div>
       </BottomSheet>
 
-      <BottomSheet open={open === "award"} onClose={() => setOpen(null)} title="Новая награда">
+      <BottomSheet open={open === "award"} onClose={() => setOpen(null)} title={tr("Новая награда")}>
         <div className="space-y-3">
-          <TextInput placeholder="Например, «Самый спокойный»" value={awardName} onChange={(e) => setAwardName(e.target.value)} />
+          <TextInput placeholder={tr("Например, «Самый спокойный»")} value={awardName} onChange={(e) => setAwardName(e.target.value)} />
           <ErrorBox message={error} />
           <Button
             className="w-full"
             disabled={!awardName.trim()}
             onClick={() => run(() => api("/api/awards", { method: "POST", body: { competition: `/api/competitions/${competition.id}`, name: awardName.trim() } }))}
           >
-            Добавить
+            {tr("Добавить")}
           </Button>
         </div>
       </BottomSheet>

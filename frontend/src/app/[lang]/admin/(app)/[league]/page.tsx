@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { trFor } from "@/lib/admin-i18n-server";
 import { apiGet, apiGetOrNull } from "@/lib/api-server";
 import type { Competition, League } from "@/lib/types";
 
@@ -12,6 +13,7 @@ const STATUS_LABEL: Record<Competition["status"], string> = {
 
 export default async function AdminLeaguePage(props: PageProps<"/[lang]/admin/[league]">) {
   const { lang, league: slug } = await props.params;
+  const tr = trFor(lang);
   const league = await apiGetOrNull<League>(`/api/leagues/${encodeURIComponent(slug)}`);
   if (!league) notFound();
   const competitions = await apiGet<Competition[]>(`/api/competitions?league.slug=${encodeURIComponent(slug)}&itemsPerPage=100`);
@@ -22,13 +24,13 @@ export default async function AdminLeaguePage(props: PageProps<"/[lang]/admin/[l
         <h1 className="text-xl font-bold">{league.name}</h1>
         <span className="flex gap-3 text-sm">
           <Link href={`/${lang}/admin/${slug}/news`} className="text-neutral-700 underline">
-            новости
+            {tr("новости")}
           </Link>
           <Link href={`/${lang}/admin/${slug}/settings`} className="text-neutral-700 underline">
-            настройки
+            {tr("настройки")}
           </Link>
           <Link href={`/${lang}/${slug}`} className="text-neutral-500 underline">
-            на сайте
+            {tr("на сайте")}
           </Link>
         </span>
       </div>
@@ -36,7 +38,7 @@ export default async function AdminLeaguePage(props: PageProps<"/[lang]/admin/[l
         href={`/${lang}/admin/${slug}/new`}
         className="flex min-h-14 items-center justify-center rounded-2xl bg-neutral-900 text-base font-semibold text-white"
       >
-        + Новый турнир
+        {tr("+ Новый турнир")}
       </Link>
       <ul className="space-y-2">
         {competitions.map((c) => (
@@ -46,7 +48,7 @@ export default async function AdminLeaguePage(props: PageProps<"/[lang]/admin/[l
                 <span className="block truncate font-semibold">{c.name}</span>
                 <span className="text-xs text-neutral-500">{[c.division?.name, c.seasonLabel].filter(Boolean).join(" · ")}</span>
               </span>
-              <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-1 text-xs">{STATUS_LABEL[c.status]}</span>
+              <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-1 text-xs">{tr(STATUS_LABEL[c.status])}</span>
             </Link>
           </li>
         ))}

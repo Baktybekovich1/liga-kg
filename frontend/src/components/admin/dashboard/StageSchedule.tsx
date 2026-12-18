@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTr } from "@/lib/admin-i18n";
 import { api, errorText } from "@/lib/api-client";
 import { formatDate, formatTime, roundLabel } from "@/lib/format";
 import type { Dict } from "@/lib/i18n";
@@ -33,6 +34,7 @@ export function StageSchedule({
   version: number;
   leagueSlug: string;
 }) {
+  const tr = useTr();
   const rounds = useResource<Round[]>(`/api/rounds?stage=${stage.id}&itemsPerPage=200&v=${version}`);
   const games = useResource<Game[]>(`/api/games?stage=${stage.id}&itemsPerPage=500&v=${version}`);
   const [editing, setEditing] = useState<Game | null>(null);
@@ -50,7 +52,7 @@ export function StageSchedule({
     }
   }
 
-  if (!rounds.data || !games.data) return <p className="p-4 text-sm text-neutral-500">Загрузка…</p>;
+  if (!rounds.data || !games.data) return <p className="p-4 text-sm text-neutral-500">{tr("Загрузка…")}</p>;
   if (rounds.data.length === 0) return null;
 
   const byRound = new Map<number, Game[]>();
@@ -74,10 +76,10 @@ export function StageSchedule({
               </Button>
             )}
             {round.published ? (
-              <span className="rounded-full bg-green-50 px-2 py-1 text-xs text-green-700">опубликован</span>
+              <span className="rounded-full bg-green-50 px-2 py-1 text-xs text-green-700">{tr("опубликован")}</span>
             ) : (
               <Button className="min-h-10 text-sm" onClick={() => publish(round)}>
-                Опубликовать
+                {tr("Опубликовать")}
               </Button>
             )}
           </header>
@@ -90,8 +92,8 @@ export function StageSchedule({
                       {g.team1?.name ?? g.placeholder1 ?? "?"} — {g.team2?.name ?? g.placeholder2 ?? "?"}
                     </span>
                     <span className="block text-xs text-neutral-500">
-                      {[formatDate(g.date, lang) ?? "без даты", formatTime(g.time), g.effectiveVenue?.name].filter(Boolean).join(" · ")}
-                      {g.leg === 2 ? " · ответный" : ""}
+                      {[formatDate(g.date, lang) ?? tr("без даты"), formatTime(g.time), g.effectiveVenue?.name].filter(Boolean).join(" · ")}
+                      {g.leg === 2 ? ` · ${tr("ответный")}` : ""}
                     </span>
                   </span>
                   <span className="shrink-0 text-right text-sm">
@@ -109,7 +111,7 @@ export function StageSchedule({
           </ul>
           {stage.type !== "playoff" && (
             <button type="button" onClick={() => setAdding(round)} className="min-h-12 w-full border-t border-neutral-100 text-sm text-neutral-600">
-              + матч в этот тур
+              {tr("+ матч в этот тур")}
             </button>
           )}
         </section>
@@ -143,6 +145,7 @@ export function StageSchedule({
 }
 
 function AddGameSheet({ round, teams, onClose, onSaved }: { round: Round; teams: CompetitionTeam[]; onClose: () => void; onSaved: () => void }) {
+  const tr = useTr();
   const [a, setA] = useState("");
   const [b, setB] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -160,13 +163,13 @@ function AddGameSheet({ round, teams, onClose, onSaved }: { round: Round; teams:
   }
 
   return (
-    <BottomSheet open onClose={onClose} title="Новый матч">
+    <BottomSheet open onClose={onClose} title={tr("Новый матч")}>
       <div className="space-y-3">
         {[
           [a, setA],
           [b, setB],
         ].map(([value, set], i) => (
-          <Field key={i} label={`Команда ${i + 1}`}>
+          <Field key={i} label={`${tr("Команда")} ${i + 1}`}>
             <Select value={value as string} onChange={(e) => (set as (v: string) => void)(e.target.value)}>
               <option value="">—</option>
               {teams.map((t) => (
@@ -179,7 +182,7 @@ function AddGameSheet({ round, teams, onClose, onSaved }: { round: Round; teams:
         ))}
         <ErrorBox message={error} />
         <Button className="w-full" disabled={!a || !b || a === b} onClick={save}>
-          Добавить
+          {tr("Добавить")}
         </Button>
       </div>
     </BottomSheet>

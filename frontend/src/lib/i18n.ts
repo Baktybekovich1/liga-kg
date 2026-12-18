@@ -83,7 +83,8 @@ const ky: Dict = {
   played: "О",
   won: "Ж",
   drawn: "Т",
-  lost: "Ж",
+  // "Утулуу" — to avoid two "Ж" columns (жеңиш / жеңилүү)
+  lost: "У",
   points: "У",
   live: "оюн жүрүп жатат",
   tba: "күнү такталат",
@@ -94,6 +95,28 @@ const ky: Dict = {
   username: "Логин",
   password: "Сырсөз",
   loginError: "Логин же сырсөз туура эмес",
+  goals: "Голдор",
+  vs: "—",
+  pointsWin: "Жеңиш / тең / жеңилүү үчүн упай",
+  tiebreakers: "Упайлар бирдей болгондо",
+  forfeit: "Техникалык жеңилүү",
+  forfeitNote: "Мындай оюн оюнчулардын статистикасына кирбейт",
+  yellowThreshold: "Сары карточкалар үчүн дисквалификация",
+  redSuspension: "Кызыл карточка үчүн оюндан калуу",
+  matches: "оюн",
+  playersOnField: "Талаадагы оюнчулар",
+  periods: "Таймдар",
+  minutes: "мүн",
+  status: { scheduled: "Пландалган", live: "Жүрүп жатат", finished: "Аяктады", postponed: "Жылдырылды", cancelled: "Жокко чыгарылды", forfeit: "Техникалык жеңилүү" },
+  tiebreaker: {
+    head_to_head: "Өз ара оюндар",
+    goal_difference: "Голдордун айырмасы",
+    goals_scored: "Киргизилген голдор",
+    wins: "Жеңиштер",
+    fewer_goals_conceded: "Аз өткөрүлгөн голдор",
+    lots: "Чүчүкулак",
+  },
+  stageType: { round_robin: "Айлампа", groups: "Топтор", playoff: "Плей-офф" },
 };
 
 const dictionaries: Record<Locale, Dict> = { ru, ky };

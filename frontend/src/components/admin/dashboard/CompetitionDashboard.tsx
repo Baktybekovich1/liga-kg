@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTr } from "@/lib/admin-i18n";
 import { useCallback, useState } from "react";
 import { api, errorText } from "@/lib/api-client";
 import type { Dict } from "@/lib/i18n";
@@ -23,6 +24,7 @@ const STATUS_LABEL: Record<Competition["status"], string> = {
 };
 
 export function CompetitionDashboard({ lang, t, initial }: { lang: string; t: Dict; initial: Competition }) {
+  const tr = useTr();
   const [competition, setCompetition] = useState(initial);
   const [version, setVersion] = useState(0);
   const [tab, setTab] = useState<"setup" | "rosters" | "schedule" | "more">("setup");
@@ -35,7 +37,7 @@ export function CompetitionDashboard({ lang, t, initial }: { lang: string; t: Di
   const stageHasRounds = (stageIri: string) => (rounds.data ?? []).some((r) => (r as unknown as { stage: string }).stage === stageIri);
 
   async function start() {
-    if (!confirm("Начать турнир? Регламент, стадии и составы заморозятся.")) return;
+    if (!confirm(tr("Начать турнир? Регламент, стадии и составы заморозятся."))) return;
     try {
       setCompetition(await api<Competition>(`/api/competitions/${competition.id}/start`, { method: "POST", body: {} }));
     } catch (e) {
@@ -57,16 +59,16 @@ export function CompetitionDashboard({ lang, t, initial }: { lang: string; t: Di
         </Link>
         <div className="mt-1 flex items-start justify-between gap-3">
           <h1 className="text-xl font-bold leading-tight">{competition.name}</h1>
-          <span className="shrink-0 rounded-full bg-neutral-200 px-2 py-1 text-xs">{STATUS_LABEL[competition.status]}</span>
+          <span className="shrink-0 rounded-full bg-neutral-200 px-2 py-1 text-xs">{tr(STATUS_LABEL[competition.status])}</span>
         </div>
         <Link href={`/${lang}/${competition.league.slug}/${competition.slug}`} className="text-sm text-neutral-500 underline">
-          Страница на сайте
+          {tr("Страница на сайте")}
         </Link>
       </div>
 
       {competition.status === "draft" && (
         <Button className="w-full" onClick={start} disabled={(teams.data?.length ?? 0) < 2}>
-          Начать турнир
+          {tr("Начать турнир")}
         </Button>
       )}
       <ErrorBox message={error} />
@@ -79,7 +81,7 @@ export function CompetitionDashboard({ lang, t, initial }: { lang: string; t: Di
             onClick={() => setTab(k)}
             className={`min-h-11 rounded-lg text-sm font-semibold ${tab === k ? "bg-white shadow-sm" : "text-neutral-600"}`}
           >
-            {TAB_LABEL[k]}
+            {tr(TAB_LABEL[k])}
           </button>
         ))}
       </div>
@@ -90,7 +92,7 @@ export function CompetitionDashboard({ lang, t, initial }: { lang: string; t: Di
         <>
           <TeamsSection competition={competition} teams={teams.data ?? []} onChange={teams.reload} />
           <section className="space-y-2">
-            <h2 className="text-lg font-bold">Стадии</h2>
+            <h2 className="text-lg font-bold">{tr("Стадии")}</h2>
             {competition.stages.map((stage) => (
               <StageCard
                 key={stage.id}

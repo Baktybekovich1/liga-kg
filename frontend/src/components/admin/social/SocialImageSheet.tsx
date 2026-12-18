@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTr } from "@/lib/admin-i18n";
 import type { SocialTemplate } from "@/lib/types";
 import { BottomSheet, Button, Choice, ErrorBox, Select } from "@/components/ui/controls";
 import { PhotoInput } from "@/components/ui/PhotoInput";
@@ -12,6 +13,7 @@ type Kind = SocialTemplate["type"];
  * Live preview is the template's HTML scaled into the sheet; the PNG is rendered server-side and downloaded/shared.
  */
 export function SocialImageSheet({ kinds, targetId, onClose }: { kinds: Kind[]; targetId: number; onClose: () => void }) {
+  const tr = useTr();
   const [templates, setTemplates] = useState<SocialTemplate[]>([]);
   const [templateId, setTemplateId] = useState<number | null>(null);
   const [format, setFormat] = useState<"story" | "post">("story");
@@ -45,13 +47,13 @@ export function SocialImageSheet({ kinds, targetId, onClose }: { kinds: Kind[]; 
         setError(null);
       } else {
         setPreview(null);
-        setError((await r.json().catch(() => ({}))).detail ?? "Ошибка превью");
+        setError((await r.json().catch(() => ({}))).detail ?? tr("Ошибка превью"));
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [templateId, targetId, format, background]);
+  }, [templateId, targetId, format, background, tr]);
 
   async function download() {
     setBusy(true);
@@ -63,7 +65,7 @@ export function SocialImageSheet({ kinds, targetId, onClose }: { kinds: Kind[]; 
       body: JSON.stringify({ templateId, targetId, format, background }),
     });
     setBusy(false);
-    if (!r.ok) return setError((await r.json().catch(() => ({}))).detail ?? "Ошибка");
+    if (!r.ok) return setError((await r.json().catch(() => ({}))).detail ?? tr("Ошибка"));
     const blob = await r.blob();
     const file = new File([blob], `instagram-${format}.png`, { type: "image/png" });
     // On phones: straight to the share sheet (Instagram, WhatsApp...); otherwise a download
@@ -83,10 +85,10 @@ export function SocialImageSheet({ kinds, targetId, onClose }: { kinds: Kind[]; 
   const scale = 300 / w;
 
   return (
-    <BottomSheet open onClose={onClose} title="Картинка для Instagram">
+    <BottomSheet open onClose={onClose} title={tr("Картинка для Instagram")}>
       <div className="space-y-3">
         {templates.length === 0 ? (
-          <p className="text-sm text-neutral-500">Нет подходящих шаблонов. Их загружает суперадмин.</p>
+          <p className="text-sm text-neutral-500">{tr("Нет подходящих шаблонов. Их загружает суперадмин.")}</p>
         ) : (
           <Select value={templateId ?? ""} onChange={(e) => setTemplateId(Number(e.target.value))}>
             {templates.map((t) => (
@@ -100,19 +102,19 @@ export function SocialImageSheet({ kinds, targetId, onClose }: { kinds: Kind[]; 
           value={format}
           onChange={setFormat}
           options={[
-            { value: "story", label: "Сторис" },
-            { value: "post", label: "Пост" },
+            { value: "story", label: tr("Сторис") },
+            { value: "post", label: tr("Пост") },
           ]}
         />
-        <PhotoInput endpoint="/api/media/news" label="Фон" onUploaded={setBackground} />
+        <PhotoInput endpoint="/api/media/news" label={tr("Фон")} onUploaded={setBackground} />
         {preview && (
           <div className="mx-auto overflow-hidden rounded-xl shadow" style={{ width: w * scale, height: h * scale }}>
-            <iframe title="Превью" sandbox="" srcDoc={preview} style={{ width: w, height: h, transform: `scale(${scale})`, transformOrigin: "0 0", border: 0 }} />
+            <iframe title={tr("Превью")} sandbox="" srcDoc={preview} style={{ width: w, height: h, transform: `scale(${scale})`, transformOrigin: "0 0", border: 0 }} />
           </div>
         )}
         <ErrorBox message={error} />
         <Button className="w-full" disabled={!templateId || busy} onClick={download}>
-          {busy ? "Готовим картинку…" : "Скачать / поделиться"}
+          {busy ? tr("Готовим картинку…") : tr("Скачать / поделиться")}
         </Button>
       </div>
     </BottomSheet>

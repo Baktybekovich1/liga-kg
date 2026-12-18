@@ -4,6 +4,7 @@ import { apiGetOrNull } from "@/lib/api-server";
 import { getDict } from "@/lib/i18n";
 import type { Me } from "@/lib/types";
 import { LogoutButton } from "@/components/admin/LogoutButton";
+import { LangSwitch } from "@/components/admin/LangSwitch";
 
 // Protected admin shell. The token is checked server-side; an expired one goes through the login page's silent refresh.
 export default async function AdminLayout(props: LayoutProps<"/[lang]/admin">) {
@@ -20,7 +21,8 @@ export default async function AdminLayout(props: LayoutProps<"/[lang]/admin">) {
             {t.admin}
           </Link>
           <div className="flex items-center gap-3 text-sm">
-            <span className="text-neutral-400">{me.displayName ?? me.username}</span>
+            <span className="max-w-24 truncate text-neutral-400">{me.displayName ?? me.username}</span>
+            <LangSwitch lang={lang} />
             <LogoutButton lang={lang} label={t.logout} />
           </div>
         </div>

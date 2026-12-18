@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTr } from "@/lib/admin-i18n";
 import { offlineQueue } from "@/lib/offline-queue";
 import { textOn } from "@/lib/format";
 import { Button, ErrorBox, TextInput } from "@/components/ui/controls";
@@ -26,11 +27,14 @@ function uuid(): string {
  * Used by the referee (one-time link) and by admins (apiBase = /api/games/{id}/protocol).
  */
 export function ProtocolApp({ apiBase, admin = false }: { apiBase: string; admin?: boolean }) {
+  const tr = useTr();
   const [data, setData] = useState<Protocol | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [flow, setFlow] = useState<Flow>({ step: "idle" });
   const [screen, setScreen] = useState<"lineup" | "live" | "review">("live");
   const [busy, setBusy] = useState(false);
+  // Re-render after the referee switches the language (stored in localStorage)
+  const [, setLangTick] = useState(0);
   const [reason, setReason] = useState("");
 
   const call = useCallback(
@@ -189,16 +193,16 @@ export function ProtocolApp({ apiBase, admin = false }: { apiBase: string; admin
   if (screen === "review") {
     return (
       <main className="mx-auto max-w-lg space-y-4 p-4 pb-safe">
-        <h1 className="text-xl font-bold">Проверка протокола</h1>
+        <h1 className="text-xl font-bold">{tr("Проверка протокола")}</h1>
         <Scoreboard data={view} />
         <EventList data={view} onRemove={null} />
         {admin && data.game.closed && (
-          <TextInput placeholder="Причина исправления (в журнал)" value={reason} onChange={(e) => setReason(e.target.value)} />
+          <TextInput placeholder={tr("Причина исправления (в журнал)")} value={reason} onChange={(e) => setReason(e.target.value)} />
         )}
         <ErrorBox message={error} />
         <div className="flex gap-2">
           <Button variant="secondary" className="flex-1" onClick={() => setScreen("live")}>
-            Назад
+            {tr("Назад")}
           </Button>
           <Button className="flex-[2]" disabled={busy || data.game.closed} onClick={async () => {
             await send({ op: "close" });
@@ -214,6 +218,18 @@ export function ProtocolApp({ apiBase, admin = false }: { apiBase: string; admin
   // ---------- Live protocol ----------
   return (
     <main className="mx-auto flex min-h-screen max-w-lg flex-col gap-3 p-3 pb-safe">
+      {!admin && (
+        <button
+          type="button"
+          className="self-end rounded-lg bg-neutral-200 px-2 py-1 text-xs font-semibold uppercase"
+          onClick={() => {
+            localStorage.setItem("lang", localStorage.getItem("lang") === "ky" ? "ru" : "ky");
+            setLangTick((n) => n + 1);
+          }}
+        >
+          {typeof window !== "undefined" && localStorage.getItem("lang") === "ky" ? "ru" : "ky"}
+        </button>
+      )}
       <p className="text-center text-xs text-neutral-500">
         {[data.game.competition, data.game.venue, data.game.time].filter(Boolean).join(" · ")}
         {data.referee ? ` · судья: ${data.referee}` : ""}
@@ -224,17 +240,17 @@ export function ProtocolApp({ apiBase, admin = false }: { apiBase: string; admin
           {online ? "Отправляем…" : "Нет сети — события сохранены в телефоне"} · не отправлено: {pending.length}
         </p>
       )}
-      {readOnly && <p className="rounded-xl bg-neutral-200 p-3 text-center text-sm">Матч закрыт. Исправления вносит админ лиги.</p>}
+      {readOnly && <p className="rounded-xl bg-neutral-200 p-3 text-center text-sm">{tr("Матч закрыт. Исправления вносит админ лиги.")}</p>}
       {admin && data.game.closed && (
-        <TextInput placeholder="Причина исправления закрытого протокола" value={reason} onChange={(e) => setReason(e.target.value)} />
+        <TextInput placeholder={tr("Причина исправления закрытого протокола")} value={reason} onChange={(e) => setReason(e.target.value)} />
       )}
       <ErrorBox message={error} />
 
       {!readOnly && flow.step === "idle" && (
         <div className="grid grid-cols-3 gap-2">
-          <BigButton label="⚽ Гол" onClick={() => setFlow({ step: "team", type: "goal" })} />
-          {data.rules.trackCards && <BigButton label="🟨 ЖК" onClick={() => setFlow({ step: "team", type: "yellow" })} />}
-          {data.rules.trackCards && <BigButton label="🟥 КК" onClick={() => setFlow({ step: "team", type: "red" })} />}
+          <BigButton label={tr("⚽ Гол")} onClick={() => setFlow({ step: "team", type: "goal" })} />
+          {data.rules.trackCards && <BigButton label={tr("🟨 ЖК")} onClick={() => setFlow({ step: "team", type: "yellow" })} />}
+          {data.rules.trackCards && <BigButton label={tr("🟥 КК")} onClick={() => setFlow({ step: "team", type: "red" })} />}
         </div>
       )}
 
@@ -259,12 +275,12 @@ export function ProtocolApp({ apiBase, admin = false }: { apiBase: string; admin
       )}
 
       {flow.step === "assist" && (
-        <Picker title="Ассистент (необязательно)" onCancel={() => setFlow({ step: "idle" })}>
+        <Picker title={tr("Ассистент (необязательно)")} onCancel={() => setFlow({ step: "idle" })}>
           <NumberGrid
             players={team(flow.side).players.filter((p) => p.id !== flow.scorerId)}
             onPick={(id) => addEvent("goal", flow.side, flow.scorerId, id)}
             allowUnknown
-            unknownLabel="Без ассиста"
+            unknownLabel={tr("Без ассиста")}
           />
         </Picker>
       )}
@@ -274,9 +290,9 @@ export function ProtocolApp({ apiBase, admin = false }: { apiBase: string; admin
       {!readOnly && flow.step === "idle" && (
         <div className="mt-auto grid grid-cols-2 gap-2 pt-2">
           <Button variant="secondary" onClick={() => setScreen("lineup")}>
-            Заявка
+            {tr("Заявка")}
           </Button>
-          <Button onClick={() => setScreen("review")}>Финальный свисток</Button>
+          <Button onClick={() => setScreen("review")}>{tr("Финальный свисток")}</Button>
         </div>
       )}
       {busy && <div className="fixed inset-x-0 top-0 h-1 animate-pulse bg-neutral-900" />}
@@ -353,12 +369,13 @@ function TeamButton({ team, onClick }: { team: ProtocolTeam; onClick: () => void
 }
 
 function Picker({ title, children, onCancel }: { title: string; children: React.ReactNode; onCancel: () => void }) {
+  const tr = useTr();
   return (
     <section className="space-y-3 rounded-2xl bg-white p-3 shadow-sm">
       <div className="flex items-center justify-between">
         <h2 className="font-bold">{title}</h2>
         <button type="button" onClick={onCancel} className="min-h-11 px-3 text-sm text-neutral-500">
-          Отмена
+          {tr("Отмена")}
         </button>
       </div>
       {children}
@@ -388,9 +405,10 @@ function NumberGrid({ players, onPick, allowUnknown, unknownLabel = "Не зна
 }
 
 function EventList({ data, onRemove }: { data: Protocol; onRemove: ((id: string) => void) | null }) {
+  const tr = useTr();
   const visible = data.events.filter((e) => e.type !== "assist");
   const assistOf = (id: string) => data.events.find((e) => e.relatedTo === id);
-  if (visible.length === 0) return <p className="py-4 text-center text-sm text-neutral-400">Событий пока нет</p>;
+  if (visible.length === 0) return <p className="py-4 text-center text-sm text-neutral-400">{tr("Событий пока нет")}</p>;
   return (
     <ul className="divide-y divide-neutral-100 rounded-2xl bg-white shadow-sm">
       {[...visible].reverse().map((e) => {
@@ -400,7 +418,7 @@ function EventList({ data, onRemove }: { data: Protocol; onRemove: ((id: string)
           <li key={e.id} className="flex min-h-14 items-center gap-3 px-3">
             <span className="text-lg">{e.type === "goal" ? "⚽" : e.type === "yellow" ? "🟨" : "🟥"}</span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium">{e.playerName ?? "Игрок не указан"}</span>
+              <span className="block truncate text-sm font-medium">{e.playerName ?? tr("Игрок не указан")}</span>
               <span className="block truncate text-xs text-neutral-500">
                 {team?.name}
                 {assist ? ` · пас: ${assist.playerName}` : ""}
@@ -408,8 +426,8 @@ function EventList({ data, onRemove }: { data: Protocol; onRemove: ((id: string)
               </span>
             </span>
             {onRemove && (
-              <button type="button" onClick={() => confirm("Удалить событие?") && onRemove(e.id)} className="min-h-11 px-2 text-sm text-red-600">
-                Отменить
+              <button type="button" onClick={() => confirm(tr("Удалить событие?")) && onRemove(e.id)} className="min-h-11 px-2 text-sm text-red-600">
+                {tr("Отменить")}
               </button>
             )}
           </li>
@@ -432,6 +450,7 @@ function Lineup({
   onSave: (side: 1 | 2, ids: number[]) => Promise<unknown>;
   onDone: () => Promise<void>;
 }) {
+  const tr = useTr();
   // Default: everyone who may play
   const [selected, setSelected] = useState<Record<number, Set<number>>>(() =>
     Object.fromEntries(
@@ -451,7 +470,7 @@ function Lineup({
 
   return (
     <main className="mx-auto max-w-lg space-y-4 p-3 pb-safe">
-      <h1 className="text-xl font-bold">Заявка на матч</h1>
+      <h1 className="text-xl font-bold">{tr("Заявка на матч")}</h1>
       {data.teams.map((t) => (
         <section key={t.side} className="space-y-2">
           <h2 className="font-semibold">{t.name}</h2>
@@ -476,7 +495,7 @@ function Lineup({
                     <span className={`flex h-7 w-7 items-center justify-center rounded-md ${on ? "bg-green-600 text-white" : "ring-1 ring-neutral-300"}`}>{on ? "✓" : ""}</span>
                     <span className="w-8 text-center font-bold tabular-nums">{p.number ?? "—"}</span>
                     <span className="flex-1 truncate">{p.name}</span>
-                    {p.suspended && <span className="text-xs font-semibold text-red-600">дисквалифицирован</span>}
+                    {p.suspended && <span className="text-xs font-semibold text-red-600">{tr("дисквалифицирован")}</span>}
                   </button>
                 </li>
               );
@@ -486,7 +505,7 @@ function Lineup({
       ))}
       <ErrorBox message={error} />
       <Button className="w-full" disabled={busy} onClick={save}>
-        Сохранить заявку и начать
+        {tr("Сохранить заявку и начать")}
       </Button>
     </main>
   );

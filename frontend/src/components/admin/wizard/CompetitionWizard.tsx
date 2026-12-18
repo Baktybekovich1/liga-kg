@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useTr } from "@/lib/admin-i18n";
 import { useRouter } from "next/navigation";
 import { api, errorText } from "@/lib/api-client";
 import type { Dict } from "@/lib/i18n";
@@ -59,6 +60,7 @@ export function CompetitionWizard({
   templates: Template[];
   competitions: Competition[];
 }) {
+  const tr = useTr();
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -150,8 +152,8 @@ export function CompetitionWizard({
           <span key={s.key} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-neutral-900" : "bg-neutral-300"}`} />
         ))}
       </div>
-      <h1 className="text-xl font-bold">{current.title}</h1>
-      <p className="mb-4 mt-1 text-sm text-neutral-500">{current.hint}</p>
+      <h1 className="text-xl font-bold">{tr(current.title)}</h1>
+      <p className="mb-4 mt-1 text-sm text-neutral-500">{tr(current.hint)}</p>
 
       <div className="flex-1 space-y-3">
         {current.key === "source" && (
@@ -168,9 +170,9 @@ export function CompetitionWizard({
               </button>
             ))}
             {competitions.length > 0 && (
-              <Field label="Или на основе турнира">
+              <Field label={tr("Или на основе турнира")}>
                 <Select value={sourceKey.startsWith("c") ? sourceKey : ""} onChange={(e) => e.target.value && pickSource(e.target.value)}>
-                  <option value="">— выбрать —</option>
+                  <option value="">{tr("— выбрать —")}</option>
                   {competitions.map((c) => (
                     <option key={c.id} value={`c${c.id}`}>
                       {c.name} {c.seasonLabel ? `(${c.seasonLabel})` : ""}
@@ -184,32 +186,32 @@ export function CompetitionWizard({
               onClick={() => pickSource("blank")}
               className={`block w-full rounded-2xl p-4 text-left ring-2 ${sourceKey === "blank" ? "bg-white ring-neutral-900" : "bg-white ring-transparent"}`}
             >
-              <span className="font-semibold">С нуля</span>
+              <span className="font-semibold">{tr("С нуля")}</span>
             </button>
           </>
         )}
 
         {current.key === "name" && (
           <>
-            <Field label="Название">
+            <Field label={tr("Название")}>
               <TextInput
                 value={state.name}
-                placeholder="Чемпионат 2026"
+                placeholder={tr("Чемпионат 2026")}
                 onChange={(e) =>
                   setState((s) => ({ ...s, name: e.target.value, slug: s.slugTouched ? s.slug : slugify(e.target.value) }))
                 }
               />
             </Field>
-            <Field label="Адрес" hint={`/${lang}/${league.slug}/${state.slug || "…"}`}>
+            <Field label={tr("Адрес")} hint={`/${lang}/${league.slug}/${state.slug || "…"}`}>
               <TextInput value={state.slug} onChange={(e) => setState((s) => ({ ...s, slug: slugify(e.target.value), slugTouched: true }))} />
             </Field>
-            <Field label="Сезон" hint="Для переключателя сезонов на сайте">
+            <Field label={tr("Сезон")} hint={tr("Для переключателя сезонов на сайте")}>
               <TextInput value={state.seasonLabel} onChange={(e) => setState((s) => ({ ...s, seasonLabel: e.target.value }))} />
             </Field>
             {league.divisions.length > 0 && (
-              <Field label="Дивизион">
+              <Field label={tr("Дивизион")}>
                 <Select value={state.divisionId ?? ""} onChange={(e) => setState((s) => ({ ...s, divisionId: e.target.value ? Number(e.target.value) : null }))}>
-                  <option value="">Без дивизиона</option>
+                  <option value="">{tr("Без дивизиона")}</option>
                   {league.divisions.map((d) => (
                     <option key={d.id} value={d.id}>
                       {d.name}
@@ -222,8 +224,8 @@ export function CompetitionWizard({
               value={state.type}
               onChange={(type) => setState((s) => ({ ...s, type }))}
               options={[
-                { value: "season", label: "Сезон" },
-                { value: "tournament", label: "Отдельный турнир" },
+                { value: "season", label: tr("Сезон") },
+                { value: "tournament", label: tr("Отдельный турнир") },
               ]}
             />
           </>
@@ -231,9 +233,9 @@ export function CompetitionWizard({
 
         {current.key === "points" && (
           <>
-            <Stepper label="Победа" value={reg.pointsWin} max={10} onChange={(pointsWin) => setReg({ pointsWin })} />
-            <Stepper label="Ничья" value={reg.pointsDraw} max={10} onChange={(pointsDraw) => setReg({ pointsDraw })} />
-            <Stepper label="Поражение" value={reg.pointsLoss} max={10} onChange={(pointsLoss) => setReg({ pointsLoss })} />
+            <Stepper label={tr("Победа")} value={reg.pointsWin} max={10} onChange={(pointsWin) => setReg({ pointsWin })} />
+            <Stepper label={tr("Ничья")} value={reg.pointsDraw} max={10} onChange={(pointsDraw) => setReg({ pointsDraw })} />
+            <Stepper label={tr("Поражение")} value={reg.pointsLoss} max={10} onChange={(pointsLoss) => setReg({ pointsLoss })} />
           </>
         )}
 
@@ -244,13 +246,13 @@ export function CompetitionWizard({
                 <li key={k} className="flex items-center gap-2 rounded-xl bg-white p-2 ring-1 ring-neutral-300">
                   <span className="w-6 text-center font-bold text-neutral-400">{i + 1}</span>
                   <span className="flex-1 font-medium">{t.tiebreaker[k]}</span>
-                  <button type="button" aria-label="Выше" onClick={() => moveTiebreaker(i, -1)} className="h-11 w-11 rounded-lg bg-neutral-100 text-lg">
+                  <button type="button" aria-label={tr("Выше")} onClick={() => moveTiebreaker(i, -1)} className="h-11 w-11 rounded-lg bg-neutral-100 text-lg">
                     ↑
                   </button>
-                  <button type="button" aria-label="Ниже" onClick={() => moveTiebreaker(i, 1)} className="h-11 w-11 rounded-lg bg-neutral-100 text-lg">
+                  <button type="button" aria-label={tr("Ниже")} onClick={() => moveTiebreaker(i, 1)} className="h-11 w-11 rounded-lg bg-neutral-100 text-lg">
                     ↓
                   </button>
-                  <button type="button" aria-label="Убрать" onClick={() => toggleTiebreaker(k, false)} className="h-11 w-11 rounded-lg bg-neutral-100 text-lg">
+                  <button type="button" aria-label={tr("Убрать")} onClick={() => toggleTiebreaker(k, false)} className="h-11 w-11 rounded-lg bg-neutral-100 text-lg">
                     ✕
                   </button>
                 </li>
@@ -274,22 +276,22 @@ export function CompetitionWizard({
 
         {current.key === "forfeit" && (
           <>
-            <Stepper label="Голов победителю" value={reg.forfeitGoalsWinner} max={20} onChange={(forfeitGoalsWinner) => setReg({ forfeitGoalsWinner })} />
-            <Stepper label="Голов проигравшему" value={reg.forfeitGoalsLoser} max={20} onChange={(forfeitGoalsLoser) => setReg({ forfeitGoalsLoser })} />
+            <Stepper label={tr("Голов победителю")} value={reg.forfeitGoalsWinner} max={20} onChange={(forfeitGoalsWinner) => setReg({ forfeitGoalsWinner })} />
+            <Stepper label={tr("Голов проигравшему")} value={reg.forfeitGoalsLoser} max={20} onChange={(forfeitGoalsLoser) => setReg({ forfeitGoalsLoser })} />
             <Stepper
-              label="Неявок до снятия (0 — не снимать)"
+              label={tr("Неявок до снятия (0 — не снимать)")}
               value={reg.noShowsBeforeWithdrawal ?? 0}
               max={10}
               onChange={(v) => setReg({ noShowsBeforeWithdrawal: v || null })}
             />
             {reg.noShowsBeforeWithdrawal && (
-              <Field label="Матчи снятой команды">
+              <Field label={tr("Матчи снятой команды")}>
                 <Choice
                   value={reg.withdrawalPolicy}
                   onChange={(withdrawalPolicy) => setReg({ withdrawalPolicy })}
                   options={[
-                    { value: "keep_forfeits", label: "Оставить, остальные — техпоражения" },
-                    { value: "annul", label: "Аннулировать все" },
+                    { value: "keep_forfeits", label: tr("Оставить, остальные — техпоражения") },
+                    { value: "annul", label: tr("Аннулировать все") },
                   ]}
                 />
               </Field>
@@ -299,28 +301,28 @@ export function CompetitionWizard({
 
         {current.key === "format" && (
           <>
-            <Stepper label="Игроков на поле" value={reg.playersOnField ?? 0} max={11} onChange={(v) => setReg({ playersOnField: v || null })} />
-            <Stepper label="Таймов" value={reg.periodsCount ?? 0} max={4} onChange={(v) => setReg({ periodsCount: v || null })} />
-            <Stepper label="Минут в тайме" value={reg.periodMinutes ?? 0} max={60} onChange={(v) => setReg({ periodMinutes: v || null })} />
-            <Toggle label="Живой счёт" hint="Протокол судьи сразу виден всем, таблица пересчитывается вживую" checked={reg.liveScore} onChange={(liveScore) => setReg({ liveScore })} />
+            <Stepper label={tr("Игроков на поле")} value={reg.playersOnField ?? 0} max={11} onChange={(v) => setReg({ playersOnField: v || null })} />
+            <Stepper label={tr("Таймов")} value={reg.periodsCount ?? 0} max={4} onChange={(v) => setReg({ periodsCount: v || null })} />
+            <Stepper label={tr("Минут в тайме")} value={reg.periodMinutes ?? 0} max={60} onChange={(v) => setReg({ periodMinutes: v || null })} />
+            <Toggle label={tr("Живой счёт")} hint={tr("Протокол судьи сразу виден всем, таблица пересчитывается вживую")} checked={reg.liveScore} onChange={(liveScore) => setReg({ liveScore })} />
           </>
         )}
 
         {current.key === "stats" && (
           <>
-            <Toggle label="Голы" checked={reg.trackGoals} onChange={(trackGoals) => setReg({ trackGoals })} />
-            <Toggle label="Ассисты" checked={reg.trackAssists} onChange={(trackAssists) => setReg({ trackAssists })} />
-            <Toggle label="Жёлтые и красные карточки" checked={reg.trackCards} onChange={(trackCards) => setReg({ trackCards })} />
+            <Toggle label={tr("Голы")} checked={reg.trackGoals} onChange={(trackGoals) => setReg({ trackGoals })} />
+            <Toggle label={tr("Ассисты")} checked={reg.trackAssists} onChange={(trackAssists) => setReg({ trackAssists })} />
+            <Toggle label={tr("Жёлтые и красные карточки")} checked={reg.trackCards} onChange={(trackCards) => setReg({ trackCards })} />
             {reg.trackCards && (
               <>
                 <Stepper
-                  label="Жёлтых до пропуска (0 — без пропуска)"
+                  label={tr("Жёлтых до пропуска (0 — без пропуска)")}
                   value={reg.yellowCardsThreshold ?? 0}
                   max={20}
                   onChange={(v) => setReg({ yellowCardsThreshold: v || null })}
                 />
                 <Stepper
-                  label="Матчей пропуска за красную"
+                  label={tr("Матчей пропуска за красную")}
                   value={reg.redCardSuspensionMatches}
                   max={20}
                   onChange={(redCardSuspensionMatches) => setReg({ redCardSuspensionMatches })}
@@ -347,14 +349,14 @@ export function CompetitionWizard({
               className="w-full"
               onClick={() => setState((s) => ({ ...s, stages: [...s.stages, newStage({ name: "Плей-офф", type: "playoff" })] }))}
             >
-              + Добавить стадию
+              {tr("+ Добавить стадию")}
             </Button>
           </>
         )}
 
         {current.key === "preview" && (
           <>
-            <Stepper label="Примерно команд" value={state.previewTeams} min={2} max={64} onChange={(previewTeams) => setState((s) => ({ ...s, previewTeams }))} />
+            <Stepper label={tr("Примерно команд")} value={state.previewTeams} min={2} max={64} onChange={(previewTeams) => setState((s) => ({ ...s, previewTeams }))} />
             <Preview state={state} t={t} />
             <ErrorBox message={error} />
           </>
@@ -365,16 +367,16 @@ export function CompetitionWizard({
       <div className="sticky bottom-0 -mx-4 mt-6 flex gap-2 bg-neutral-100/95 px-4 py-3 pb-safe backdrop-blur">
         {step > 0 && (
           <Button type="button" variant="secondary" onClick={() => setStep(step - 1)} className="flex-1">
-            Назад
+            {tr("Назад")}
           </Button>
         )}
         {step < STEPS.length - 1 ? (
           <Button type="button" disabled={!!stepError} onClick={() => setStep(step + 1)} className="flex-[2]">
-            {stepError ?? "Дальше"}
+            {stepError ? tr(stepError) : tr("Дальше")}
           </Button>
         ) : (
           <Button type="button" disabled={busy} onClick={create} className="flex-[2]">
-            {busy ? "Создаём…" : "Создать турнир"}
+            {busy ? tr("Создаём…") : tr("Создать турнир")}
           </Button>
         )}
       </div>

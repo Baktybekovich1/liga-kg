@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useTr } from "@/lib/admin-i18n";
 
 // Many photos of a game or a round at once (from the phone gallery)
 export function GalleryUpload({ endpoint }: { endpoint: string }) {
+  const tr = useTr();
   const [state, setState] = useState<string | null>(null);
 
   async function upload(files: FileList) {
@@ -17,7 +19,7 @@ export function GalleryUpload({ endpoint }: { endpoint: string }) {
 
   return (
     <label className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl bg-white px-2 text-center text-sm font-semibold ring-1 ring-neutral-300">
-      {state ?? "Фото матча"}
+      {state ?? tr("Фото матча")}
       <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => e.target.files?.length && upload(e.target.files)} />
     </label>
   );

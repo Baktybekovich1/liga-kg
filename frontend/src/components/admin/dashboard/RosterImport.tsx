@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTr } from "@/lib/admin-i18n";
 import { api, errorText } from "@/lib/api-client";
 import { BottomSheet, Button, ErrorBox, TextInput } from "@/components/ui/controls";
 
@@ -23,6 +24,7 @@ type Row = {
  * Excel → preview → fix on the phone → save. File comes from the phone's files or a messenger download.
  */
 export function RosterImport({ competitionId, onDone }: { competitionId: number; onDone: () => void }) {
+  const tr = useTr();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -36,7 +38,7 @@ export function RosterImport({ competitionId, onDone }: { competitionId: number;
     const res = await fetch(`/api/competitions/${competitionId}/roster-import/preview`, { method: "POST", body: form, credentials: "same-origin" });
     const json = await res.json().catch(() => ({}));
     setBusy(false);
-    if (!res.ok) return setError(json.detail ?? "Ошибка загрузки");
+    if (!res.ok) return setError(json.detail ?? tr("Ошибка загрузки"));
     // Confident matches (same name + birth date) are pre-selected; the admin can still choose "new"
     setRows((json.rows as Row[]).map((r) => ({ ...r, playerId: r.matches.find((m) => m.sure)?.playerId ?? null })));
   }
@@ -71,10 +73,10 @@ export function RosterImport({ competitionId, onDone }: { competitionId: number;
       <div className="grid grid-cols-2 gap-2">
         {/* File download from the API, not a page: plain anchor with download on purpose */}
         <a href="/api/roster-import/template" download className="flex min-h-12 items-center justify-center rounded-xl bg-white text-sm font-semibold ring-1 ring-neutral-300">
-          Шаблон Excel
+          {tr("Шаблон Excel")}
         </a>
         <label className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl bg-neutral-900 text-sm font-semibold text-white">
-          {busy ? "Читаем…" : "Загрузить Excel"}
+          {busy ? tr("Читаем…") : tr("Загрузить Excel")}
           <input
             type="file"
             accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
@@ -113,7 +115,7 @@ export function RosterImport({ competitionId, onDone }: { competitionId: number;
                 </button>
                 {r.matches.length > 0 && (
                   <div className="mt-2 space-y-1">
-                    <p className="text-xs font-semibold text-amber-700">Это тот же игрок?</p>
+                    <p className="text-xs font-semibold text-amber-700">{tr("Это тот же игрок?")}</p>
                     {r.matches.map((m) => (
                       <button
                         key={m.playerId}
@@ -130,7 +132,7 @@ export function RosterImport({ competitionId, onDone }: { competitionId: number;
                       onClick={() => update(i, { playerId: null })}
                       className={`block min-h-11 w-full rounded-lg px-3 text-left text-sm ring-1 ${r.playerId === null ? "bg-neutral-100 ring-neutral-900" : "ring-neutral-300"}`}
                     >
-                      Нет, это новый игрок
+                      {tr("Нет, это новый игрок")}
                     </button>
                   </div>
                 )}
@@ -139,24 +141,24 @@ export function RosterImport({ competitionId, onDone }: { competitionId: number;
           </ul>
           <div className="sticky bottom-0 -mx-4 flex gap-2 bg-neutral-100/95 px-4 py-3 pb-safe">
             <Button variant="secondary" className="flex-1" onClick={() => setRows(null)}>
-              Отмена
+              {tr("Отмена")}
             </Button>
             <Button className="flex-[2]" disabled={busy || rows.length === 0} onClick={commit}>
-              Сохранить составы
+              {tr("Сохранить составы")}
             </Button>
           </div>
         </>
       )}
 
       {current && editing !== null && (
-        <BottomSheet open onClose={() => setEditing(null)} title={`Строка ${current.row}`}>
+        <BottomSheet open onClose={() => setEditing(null)} title={`${tr("Строка")} ${current.row}`}>
           <div className="space-y-3">
-            <TextInput placeholder="Команда" value={current.team} onChange={(e) => update(editing, { team: e.target.value })} />
-            <TextInput placeholder="Фамилия" value={current.lastName ?? ""} onChange={(e) => update(editing, { lastName: e.target.value })} />
-            <TextInput placeholder="Имя" value={current.firstName} onChange={(e) => update(editing, { firstName: e.target.value })} />
-            <TextInput placeholder="Отчество" value={current.middleName ?? ""} onChange={(e) => update(editing, { middleName: e.target.value })} />
+            <TextInput placeholder={tr("Команда")} value={current.team} onChange={(e) => update(editing, { team: e.target.value })} />
+            <TextInput placeholder={tr("Фамилия")} value={current.lastName ?? ""} onChange={(e) => update(editing, { lastName: e.target.value })} />
+            <TextInput placeholder={tr("Имя")} value={current.firstName} onChange={(e) => update(editing, { firstName: e.target.value })} />
+            <TextInput placeholder={tr("Отчество")} value={current.middleName ?? ""} onChange={(e) => update(editing, { middleName: e.target.value })} />
             <TextInput
-              placeholder="Номер"
+              placeholder={tr("Номер")}
               inputMode="numeric"
               value={String(current.number ?? "")}
               onChange={(e) => update(editing, { number: e.target.value.replace(/\D/g, "") ? Number(e.target.value.replace(/\D/g, "")) : null })}
@@ -164,10 +166,10 @@ export function RosterImport({ competitionId, onDone }: { competitionId: number;
             <TextInput type="date" value={current.birthDate ?? ""} onChange={(e) => update(editing, { birthDate: e.target.value || null })} />
             <div className="flex gap-2">
               <Button variant="danger" className="flex-1" onClick={() => (setRows((rs) => rs!.filter((_, j) => j !== editing)), setEditing(null))}>
-                Убрать строку
+                {tr("Убрать строку")}
               </Button>
               <Button className="flex-1" onClick={() => setEditing(null)}>
-                Готово
+                {tr("Готово")}
               </Button>
             </div>
           </div>

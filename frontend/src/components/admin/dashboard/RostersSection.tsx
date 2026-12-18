@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTr } from "@/lib/admin-i18n";
 import { api, errorText } from "@/lib/api-client";
 import type { Competition, CompetitionTeam } from "@/lib/types";
 import { BottomSheet, Button, ErrorBox, TextInput } from "@/components/ui/controls";
@@ -13,6 +14,7 @@ type Entry = { id: number; shirtNumber: number | null; competitionTeam: string; 
 
 // Many photos at once: file name = shirt number ("7.jpg"); unmatched files are listed for manual assignment
 function BulkPhotos({ competitionId, teamId, onDone }: { competitionId: number; teamId: number; onDone: () => void }) {
+  const tr = useTr();
   const [busy, setBusy] = useState(false);
   async function upload(files: FileList) {
     setBusy(true);
@@ -22,7 +24,7 @@ function BulkPhotos({ competitionId, teamId, onDone }: { competitionId: number; 
     const res = await fetch(`/api/competitions/${competitionId}/photos/bulk`, { method: "POST", body: form, credentials: "same-origin" });
     const json = await res.json().catch(() => ({}));
     setBusy(false);
-    if (!res.ok) return alert(json.detail ?? "Ошибка");
+    if (!res.ok) return alert(json.detail ?? tr("Ошибка"));
     alert(`Привязано: ${json.matched.length}` + (json.unmatched.length ? `\nНе найдены номера: ${json.unmatched.join(", ")} — загрузите их в карточке игрока` : ""));
     onDone();
   }
@@ -36,6 +38,7 @@ function BulkPhotos({ competitionId, teamId, onDone }: { competitionId: number; 
 
 // Squads by team. After the start rosters are frozen: only typo fixes (number), with a reason for the journal.
 export function RostersSection({ competition, teams, onTeamsChanged }: { competition: Competition; teams: CompetitionTeam[]; onTeamsChanged: () => void }) {
+  const tr = useTr();
   const entries = useResource<Entry[]>(`/api/roster_entries?competition=${competition.id}&itemsPerPage=1000`);
   const [edit, setEdit] = useState<Entry | null>(null);
   const [number, setNumber] = useState("");
@@ -64,7 +67,7 @@ export function RostersSection({ competition, teams, onTeamsChanged }: { competi
           }}
         />
       ) : (
-        <p className="rounded-xl bg-neutral-200 p-3 text-sm">Турнир идёт: составы заморожены. Можно только исправить опечатку в номере.</p>
+        <p className="rounded-xl bg-neutral-200 p-3 text-sm">{tr("Турнир идёт: составы заморожены. Можно только исправить опечатку в номере.")}</p>
       )}
       {teams.map((t) => {
         const list = (entries.data ?? []).filter((e) => e.competitionTeam === `/api/competition_teams/${t.id}`);
@@ -95,7 +98,7 @@ export function RostersSection({ competition, teams, onTeamsChanged }: { competi
                   </button>
                 </li>
               ))}
-              {list.length === 0 && <li className="px-4 py-3 text-sm text-neutral-500">Состав пуст</li>}
+              {list.length === 0 && <li className="px-4 py-3 text-sm text-neutral-500">{tr("Состав пуст")}</li>}
             </ul>
           </section>
         );
@@ -103,11 +106,11 @@ export function RostersSection({ competition, teams, onTeamsChanged }: { competi
       {edit && (
         <BottomSheet open onClose={() => setEdit(null)} title={edit.player.displayName}>
           <div className="space-y-3">
-            <TextInput inputMode="numeric" placeholder="Номер" value={number} onChange={(e) => setNumber(e.target.value.replace(/\D/g, ""))} />
-            {!draft && <TextInput placeholder="Причина (в журнал)" value={reason} onChange={(e) => setReason(e.target.value)} />}
+            <TextInput inputMode="numeric" placeholder={tr("Номер")} value={number} onChange={(e) => setNumber(e.target.value.replace(/\D/g, ""))} />
+            {!draft && <TextInput placeholder={tr("Причина (в журнал)")} value={reason} onChange={(e) => setReason(e.target.value)} />}
             <ErrorBox message={error} />
             <Button className="w-full" disabled={!draft && !reason.trim()} onClick={save}>
-              Сохранить
+              {tr("Сохранить")}
             </Button>
             <PhotoInput endpoint={`/api/players/${edit.player.id}/photo`} onUploaded={() => (setEdit(null), entries.reload())} />
           </div>

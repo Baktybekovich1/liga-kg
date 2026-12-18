@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTr } from "@/lib/admin-i18n";
 import { useState } from "react";
 import { api, errorText } from "@/lib/api-client";
 import { textOn } from "@/lib/format";
@@ -17,6 +18,7 @@ type Division = { id: number; name: string; slug: string; sortOrder: number };
  * Each league has its own logo and colors; there is no shared design.
  */
 export function LeagueSettings({ lang, initial }: { lang: string; initial: League }) {
+  const tr = useTr();
   const [league, setLeague] = useState(initial);
   const [form, setForm] = useState({
     name: initial.name,
@@ -69,9 +71,9 @@ export function LeagueSettings({ lang, initial }: { lang: string; initial: Leagu
   return (
     <main className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold">Настройки лиги</h1>
+        <h1 className="text-xl font-bold">{tr("Настройки лиги")}</h1>
         <Link href={`/${lang}/admin/${league.slug}`} className="text-sm text-neutral-500">
-          ← турниры
+          {tr("← турниры")}
         </Link>
       </div>
 
@@ -81,31 +83,31 @@ export function LeagueSettings({ lang, initial }: { lang: string; initial: Leagu
           <Logo src={form.logoUrl || null} name={form.name} size={36} />
           <span className="truncate text-lg font-bold">{form.name}</span>
         </div>
-        <div className="bg-white px-4 py-2 text-xs text-neutral-500">Так шапка выглядит на сайте</div>
+        <div className="bg-white px-4 py-2 text-xs text-neutral-500">{tr("Так шапка выглядит на сайте")}</div>
       </div>
 
       <section className="space-y-3">
-        <Field label="Название">
+        <Field label={tr("Название")}>
           <TextInput value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
         </Field>
-        <Field label="Основной цвет">
+        <Field label={tr("Основной цвет")}>
           <div className="flex gap-2">
-            <input type="color" value={color} onChange={(e) => setForm({ ...form, primaryColor: e.target.value })} className="h-12 w-16 rounded-xl" aria-label="Цвет" />
+            <input type="color" value={color} onChange={(e) => setForm({ ...form, primaryColor: e.target.value })} className="h-12 w-16 rounded-xl" aria-label={tr("Цвет")} />
             <TextInput value={form.primaryColor} onChange={(e) => setForm({ ...form, primaryColor: e.target.value })} />
           </div>
         </Field>
-        <PhotoInput endpoint={`/api/leagues/${league.slug}/logo`} label="Логотип" capture={false} onUploaded={(url) => setForm((f) => ({ ...f, logoUrl: url }))} />
-        <PhotoInput endpoint={`/api/leagues/${league.slug}/cover`} label="Обложка" capture={false} onUploaded={(url) => setForm((f) => ({ ...f, coverUrl: url }))} />
-        <Field label="Логотип (ссылка)">
+        <PhotoInput endpoint={`/api/leagues/${league.slug}/logo`} label={tr("Логотип")} capture={false} onUploaded={(url) => setForm((f) => ({ ...f, logoUrl: url }))} />
+        <PhotoInput endpoint={`/api/leagues/${league.slug}/cover`} label={tr("Обложка")} capture={false} onUploaded={(url) => setForm((f) => ({ ...f, coverUrl: url }))} />
+        <Field label={tr("Логотип (ссылка)")}>
           <TextInput type="url" value={form.logoUrl} onChange={(e) => setForm({ ...form, logoUrl: e.target.value })} placeholder="https://" />
         </Field>
-        <Field label="Обложка (ссылка)">
+        <Field label={tr("Обложка (ссылка)")}>
           <TextInput type="url" value={form.coverUrl} onChange={(e) => setForm({ ...form, coverUrl: e.target.value })} placeholder="https://" />
         </Field>
-        <Field label="Описание">
+        <Field label={tr("Описание")}>
           <textarea className="block min-h-24 w-full rounded-xl bg-white p-3 ring-1 ring-neutral-300" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
         </Field>
-        <Field label="Описание на кыргызском (необязательно)" hint="Если пусто — показываем русский текст">
+        <Field label={tr("Описание на кыргызском (необязательно)")} hint={tr("Если пусто — показываем русский текст")}>
           <textarea className="block min-h-24 w-full rounded-xl bg-white p-3 ring-1 ring-neutral-300" value={form.descriptionKy} onChange={(e) => setForm({ ...form, descriptionKy: e.target.value })} />
         </Field>
         <ErrorBox message={error} />
@@ -122,11 +124,11 @@ export function LeagueSettings({ lang, initial }: { lang: string; initial: Leagu
             })
           }
         >
-          {saved ? "Сохранено ✓" : "Сохранить"}
+          {saved ? tr("Сохранено ✓") : tr("Сохранить")}
         </Button>
         <Toggle
-          label="Лига опубликована"
-          hint="Черновик видят только админы. После публикации лига появится в общем списке."
+          label={tr("Лига опубликована")}
+          hint={tr("Черновик видят только админы. После публикации лига появится в общем списке.")}
           checked={league.status === "published"}
           onChange={(on) => save({ status: on ? "published" : "draft" })}
         />
@@ -134,9 +136,9 @@ export function LeagueSettings({ lang, initial }: { lang: string; initial: Leagu
 
       <section className="space-y-2">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold">Дивизионы</h2>
+          <h2 className="text-lg font-bold">{tr("Дивизионы")}</h2>
           <Button variant="secondary" className="min-h-10 text-sm" onClick={() => setSheet("division")}>
-            + Дивизион
+            {tr("+ Дивизион")}
           </Button>
         </div>
         <ul className="divide-y divide-neutral-100 rounded-2xl bg-white shadow-sm">
@@ -145,15 +147,15 @@ export function LeagueSettings({ lang, initial }: { lang: string; initial: Leagu
               {d.name}
             </li>
           ))}
-          {divisions.data?.length === 0 && <li className="p-4 text-sm text-neutral-500">Без дивизионов — все турниры в одной лиге</li>}
+          {divisions.data?.length === 0 && <li className="p-4 text-sm text-neutral-500">{tr("Без дивизионов — все турниры в одной лиге")}</li>}
         </ul>
       </section>
 
       <section className="space-y-2">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold">Площадки</h2>
+          <h2 className="text-lg font-bold">{tr("Площадки")}</h2>
           <Button variant="secondary" className="min-h-10 text-sm" onClick={() => setSheet("venue")}>
-            + Площадка
+            {tr("+ Площадка")}
           </Button>
         </div>
         <ul className="divide-y divide-neutral-100 rounded-2xl bg-white shadow-sm">
@@ -166,9 +168,9 @@ export function LeagueSettings({ lang, initial }: { lang: string; initial: Leagu
               <button
                 type="button"
                 className="min-h-11 px-2 text-sm text-red-600"
-                onClick={() => confirm(`Удалить «${v.name}»?`) && api(`/api/venues/${v.id}`, { method: "DELETE" }).then(venues.reload)}
+                onClick={() => confirm(`${tr("Удалить")} «${v.name}»?`) && api(`/api/venues/${v.id}`, { method: "DELETE" }).then(venues.reload)}
               >
-                Удалить
+                {tr("Удалить")}
               </button>
             </li>
           ))}
@@ -176,16 +178,16 @@ export function LeagueSettings({ lang, initial }: { lang: string; initial: Leagu
       </section>
 
       <Link href={`/${lang}/admin/${league.slug}/log`} className="block min-h-12 rounded-xl bg-white py-3 text-center font-semibold ring-1 ring-neutral-300">
-        Журнал правок
+        {tr("Журнал правок")}
       </Link>
 
-      <BottomSheet open={sheet !== null} onClose={() => setSheet(null)} title={sheet === "division" ? "Новый дивизион" : "Новая площадка"}>
+      <BottomSheet open={sheet !== null} onClose={() => setSheet(null)} title={sheet === "division" ? tr("Новый дивизион") : tr("Новая площадка")}>
         <div className="space-y-3">
-          <TextInput placeholder={sheet === "division" ? "Например, 30+" : "Название"} value={newName} onChange={(e) => setNewName(e.target.value)} />
-          {sheet === "venue" && <TextInput placeholder="Адрес" value={newAddress} onChange={(e) => setNewAddress(e.target.value)} />}
+          <TextInput placeholder={sheet === "division" ? tr("Например, 30+") : tr("Название")} value={newName} onChange={(e) => setNewName(e.target.value)} />
+          {sheet === "venue" && <TextInput placeholder={tr("Адрес")} value={newAddress} onChange={(e) => setNewAddress(e.target.value)} />}
           <ErrorBox message={error} />
           <Button className="w-full" disabled={!newName.trim()} onClick={addItem}>
-            Добавить
+            {tr("Добавить")}
           </Button>
         </div>
       </BottomSheet>

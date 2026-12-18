@@ -1,23 +1,25 @@
 "use client";
 
 import { Choice, Field, Stepper, TextInput, Toggle, Button } from "@/components/ui/controls";
+import { useTr } from "@/lib/admin-i18n";
 import type { StageDraft } from "./types";
 
 export function StageEditor({ stage, onChange, onRemove, canRemove }: { stage: StageDraft; onChange: (s: StageDraft) => void; onRemove: () => void; canRemove: boolean }) {
+  const tr = useTr();
   const set = (patch: Partial<StageDraft>) => onChange({ ...stage, ...patch });
 
   return (
     <div className="space-y-3 rounded-2xl bg-neutral-100 p-3">
-      <Field label="Название стадии">
+      <Field label={tr("Название стадии")}>
         <TextInput value={stage.name} onChange={(e) => set({ name: e.target.value })} />
       </Field>
       <Choice
         value={stage.type}
         onChange={(type) => set({ type, groupsCount: type === "groups" ? stage.groupsCount ?? 2 : null })}
         options={[
-          { value: "round_robin", label: "Круг" },
-          { value: "groups", label: "Группы" },
-          { value: "playoff", label: "Плей-офф" },
+          { value: "round_robin", label: tr("Круг") },
+          { value: "groups", label: tr("Группы") },
+          { value: "playoff", label: tr("Плей-офф") },
         ]}
       />
       {stage.type !== "playoff" && (
@@ -26,11 +28,11 @@ export function StageEditor({ stage, onChange, onRemove, canRemove }: { stage: S
             value={stage.roundRobinCycles}
             onChange={(roundRobinCycles) => set({ roundRobinCycles })}
             options={[
-              { value: 1, label: "1 круг" },
-              { value: 2, label: "2 круга" },
+              { value: 1, label: tr("1 круг") },
+              { value: 2, label: tr("2 круга") },
             ]}
           />
-          {stage.type === "groups" && <Stepper label="Групп" value={stage.groupsCount ?? 2} min={2} max={16} onChange={(groupsCount) => set({ groupsCount })} />}
+          {stage.type === "groups" && <Stepper label={tr("Групп")} value={stage.groupsCount ?? 2} min={2} max={16} onChange={(groupsCount) => set({ groupsCount })} />}
           <Stepper
             label={stage.type === "groups" ? "Выходят из группы" : "Выходят дальше"}
             value={stage.qualifiersPerGroup ?? 0}
@@ -42,48 +44,48 @@ export function StageEditor({ stage, onChange, onRemove, canRemove }: { stage: S
       )}
       {stage.type === "playoff" && (
         <>
-          <Field label="Посев" hint="Классика: 1-й с последним, 2-й с предпоследним. Вручную — пары выбираете сами.">
+          <Field label={tr("Посев")} hint={tr("Классика: 1-й с последним, 2-й с предпоследним. Вручную — пары выбираете сами.")}>
             <Choice
               value={stage.playoffSeeding}
               onChange={(playoffSeeding) => set({ playoffSeeding })}
               options={[
-                { value: "classic", label: "Классика" },
-                { value: "manual", label: "Вручную" },
+                { value: "classic", label: tr("Классика") },
+                { value: "manual", label: tr("Вручную") },
               ]}
             />
           </Field>
-          <Field label="Матчей в паре">
+          <Field label={tr("Матчей в паре")}>
             <Choice
               value={stage.playoffLegs}
               onChange={(playoffLegs) => set({ playoffLegs })}
               options={[
-                { value: 1, label: "Один" },
-                { value: 2, label: "Два (дома и в гостях)" },
+                { value: 1, label: tr("Один") },
+                { value: 2, label: tr("Два (дома и в гостях)") },
               ]}
             />
           </Field>
-          <Field label="При ничьей">
+          <Field label={tr("При ничьей")}>
             <Choice
               value={stage.drawResolution}
               onChange={(drawResolution) => set({ drawResolution })}
               options={[
-                { value: "penalties", label: "Сразу пенальти" },
-                { value: "extra_time_penalties", label: "Доп. время + пенальти" },
+                { value: "penalties", label: tr("Сразу пенальти") },
+                { value: "extra_time_penalties", label: tr("Доп. время + пенальти") },
               ]}
             />
           </Field>
-          <Toggle label="Матч за 3-е место" checked={stage.thirdPlaceGame} onChange={(thirdPlaceGame) => set({ thirdPlaceGame })} />
+          <Toggle label={tr("Матч за 3-е место")} checked={stage.thirdPlaceGame} onChange={(thirdPlaceGame) => set({ thirdPlaceGame })} />
         </>
       )}
       <Toggle
-        label="Обнулить жёлтые перед стадией"
-        hint="Красные не сгорают никогда"
+        label={tr("Обнулить жёлтые перед стадией")}
+        hint={tr("Красные не сгорают никогда")}
         checked={stage.resetYellowCards}
         onChange={(resetYellowCards) => set({ resetYellowCards })}
       />
       {canRemove && (
         <Button variant="ghost" type="button" className="w-full text-red-600" onClick={onRemove}>
-          Убрать стадию
+          {tr("Убрать стадию")}
         </Button>
       )}
     </div>

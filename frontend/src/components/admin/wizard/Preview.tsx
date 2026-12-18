@@ -1,6 +1,7 @@
 "use client";
 
 import type { Dict } from "@/lib/i18n";
+import { useTr } from "@/lib/admin-i18n";
 import type { StageDraft, WizardState } from "./types";
 
 function roundRobinNumbers(teams: number, cycles: number) {
@@ -23,6 +24,7 @@ function playoffRounds(teams: number): string[] {
  * table with qualifier zone + tie-break order, and the playoff outline.
  */
 export function Preview({ state, t }: { state: WizardState; t: Dict }) {
+  const tr = useTr();
   let teamsIn = state.previewTeams;
   const blocks: React.ReactNode[] = [];
 
@@ -41,7 +43,7 @@ export function Preview({ state, t }: { state: WizardState; t: Dict }) {
                 {stage.playoffLegs === 2 && r !== "Финал" ? " (2 матча)" : ""}
               </li>
             ))}
-            {stage.thirdPlaceGame && <li className="rounded-lg bg-neutral-100 px-2 py-1">за 3-е место</li>}
+            {stage.thirdPlaceGame && <li className="rounded-lg bg-neutral-100 px-2 py-1">{tr("за 3-е место")}</li>}
           </ol>
           <p className="mt-2 text-xs text-neutral-500">
             {stage.playoffSeeding === "classic" ? "Посев: 1–4, 2–3 (из групп: A1–B2, B1–A2)" : "Пары задаются вручную"} · ничья:{" "}

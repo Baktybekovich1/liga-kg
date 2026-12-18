@@ -1,25 +1,26 @@
 "use client";
 
 import { useState } from "react";
+import { useTr } from "@/lib/admin-i18n";
 import { api, errorText } from "@/lib/api-client";
 import type { Dict } from "@/lib/i18n";
 import type { CompetitionTeam, StageSummary } from "@/lib/types";
 import { BottomSheet, Button, ErrorBox, Field, Select, TextInput, Toggle } from "@/components/ui/controls";
 
-function describe(stage: StageSummary): string {
+function describe(stage: StageSummary, tr: (s: string) => string): string {
   if (stage.type === "playoff") {
     return [
-      stage.playoffSeeding === "classic" ? "классический посев" : "пары вручную",
-      stage.playoffLegs === 2 ? "два матча" : "один матч",
-      stage.thirdPlaceGame ? "+ за 3-е место" : null,
+      stage.playoffSeeding === "classic" ? tr("классический посев") : tr("пары вручную"),
+      stage.playoffLegs === 2 ? tr("два матча") : tr("один матч"),
+      stage.thirdPlaceGame ? tr("+ за 3-е место") : null,
     ]
       .filter(Boolean)
       .join(" · ");
   }
   return [
-    stage.type === "groups" ? `${stage.groupsCount} группы` : null,
-    `${stage.roundRobinCycles} круг(а)`,
-    stage.qualifiersPerGroup ? `выходят ${stage.qualifiersPerGroup}` : null,
+    stage.type === "groups" ? `${stage.groupsCount} ${tr("группы")}` : null,
+    `${stage.roundRobinCycles} ${tr("круг(а)")}`,
+    stage.qualifiersPerGroup ? `${tr("выходят")} ${stage.qualifiersPerGroup}` : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -39,6 +40,7 @@ export function StageCard({
   t: Dict;
   onGenerated: () => void;
 }) {
+  const tr = useTr();
   const [open, setOpen] = useState(false);
   const [firstDate, setFirstDate] = useState("");
   const [days, setDays] = useState("7");
@@ -78,14 +80,14 @@ export function StageCard({
         <div>
           <p className="text-xs uppercase tracking-wide text-neutral-500">{t.stageType[stage.type]}</p>
           <h3 className="font-semibold">{stage.name}</h3>
-          <p className="text-xs text-neutral-500">{describe(stage)}</p>
+          <p className="text-xs text-neutral-500">{describe(stage, tr)}</p>
         </div>
         <Button variant={hasSchedule ? "secondary" : "primary"} className="min-h-10 shrink-0 text-sm" onClick={() => setOpen(true)}>
-          {stage.type === "playoff" ? "Жеребьёвка" : hasSchedule ? "Пересоздать" : "Расписание"}
+          {stage.type === "playoff" ? tr("Жеребьёвка") : hasSchedule ? tr("Пересоздать") : tr("Расписание")}
         </Button>
       </div>
 
-      <BottomSheet open={open} onClose={() => setOpen(false)} title={stage.type === "playoff" ? "Сетка плей-офф" : "Сгенерировать расписание"}>
+      <BottomSheet open={open} onClose={() => setOpen(false)} title={stage.type === "playoff" ? tr("Сетка плей-офф") : tr("Сгенерировать расписание")}>
         <div className="space-y-4">
           {stage.type !== "playoff" ? (
             <>
@@ -93,16 +95,16 @@ export function StageCard({
                 Система разложит пары по турам. Время и площадки вы поставите сами, затем опубликуете туры.
                 {stage.type === "groups" && " Если группы пустые, команды распределятся змейкой."}
               </p>
-              <Field label="Дата первого тура (необязательно)">
+              <Field label={tr("Дата первого тура (необязательно)")}>
                 <TextInput type="date" value={firstDate} onChange={(e) => setFirstDate(e.target.value)} />
               </Field>
-              <Field label="Дней между турами">
+              <Field label={tr("Дней между турами")}>
                 <TextInput inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, ""))} />
               </Field>
             </>
           ) : stage.playoffSeeding === "manual" ? (
             <>
-              <p className="text-sm text-neutral-600">Пары первого раунда. Пустой соперник — команда проходит дальше без игры.</p>
+              <p className="text-sm text-neutral-600">{tr("Пары первого раунда. Пустой соперник — команда проходит дальше без игры.")}</p>
               {pairs.map(([x, y], i) => (
                 <div key={i} className="grid grid-cols-2 gap-2">
                   {[x, y].map((value, side) => (
@@ -125,24 +127,24 @@ export function StageCard({
               ))}
               <div className="flex gap-2">
                 <Button variant="secondary" className="flex-1" onClick={() => setPairs((p) => [...p, ...p.map(() => ["", ""] as [string, string])])}>
-                  ×2 пар
+                  {tr("×2 пар")}
                 </Button>
                 {pairs.length > 1 && (
                   <Button variant="secondary" className="flex-1" onClick={() => setPairs((p) => p.slice(0, p.length / 2))}>
-                    ÷2 пар
+                    {tr("÷2 пар")}
                   </Button>
                 )}
               </div>
             </>
           ) : (
             <p className="text-sm text-neutral-600">
-              Пары возьмутся из таблицы предыдущей стадии: 1–4, 2–3; из групп — A1–B2, B1–A2. Ручные правки прохода и жребий учитываются.
+              {tr("Пары возьмутся из таблицы предыдущей стадии: 1–4, 2–3; из групп — A1–B2, B1–A2. Ручные правки прохода и жребий учитываются.")}
             </p>
           )}
-          {hasSchedule && <Toggle label="Заменить черновик" hint="Только если ничего не опубликовано и нет результатов" checked={replace} onChange={setReplace} />}
+          {hasSchedule && <Toggle label={tr("Заменить черновик")} hint={tr("Только если ничего не опубликовано и нет результатов")} checked={replace} onChange={setReplace} />}
           <ErrorBox message={error} />
           <Button className="w-full" disabled={busy} onClick={run}>
-            {busy ? "Готовим…" : "Сгенерировать"}
+            {busy ? tr("Готовим…") : tr("Сгенерировать")}
           </Button>
         </div>
       </BottomSheet>

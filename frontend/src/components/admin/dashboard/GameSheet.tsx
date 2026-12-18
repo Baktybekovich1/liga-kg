@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTr } from "@/lib/admin-i18n";
 import { api, errorText } from "@/lib/api-client";
 import { formatTime } from "@/lib/format";
 import type { Dict } from "@/lib/i18n";
@@ -33,6 +34,7 @@ export function GameSheet({
   onAddVenue: (name: string) => Promise<VenueRef>;
   protocolHref?: string;
 }) {
+  const tr = useTr();
   const [date, setDate] = useState(game.date?.slice(0, 10) ?? "");
   const [time, setTime] = useState(formatTime(game.time) ?? "");
   const [venueId, setVenueId] = useState<number | "">(game.venue?.id ?? "");
@@ -91,7 +93,7 @@ export function GameSheet({
   }
 
   async function addVenue() {
-    const name = prompt("Название площадки");
+    const name = prompt(tr("Название площадки"));
     if (!name) return;
     const v = await onAddVenue(name);
     setVenueId(v.id);
@@ -111,30 +113,30 @@ export function GameSheet({
         )}
         {social && <SocialImageSheet kinds={hadResult ? ["result", "announcement"] : ["announcement"]} targetId={game.id} onClose={() => setSocial(false)} />}
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Дата">
+          <Field label={tr("Дата")}>
             <TextInput type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           </Field>
-          <Field label="Время">
+          <Field label={tr("Время")}>
             <TextInput type="time" value={time} onChange={(e) => setTime(e.target.value)} />
           </Field>
         </div>
-        <Field label="Площадка">
+        <Field label={tr("Площадка")}>
           <div className="flex gap-2">
             <Select value={venueId} onChange={(e) => setVenueId(e.target.value ? Number(e.target.value) : "")}>
-              <option value="">{game.effectiveVenue && !game.venue ? `По умолчанию тура: ${game.effectiveVenue.name}` : "Не указана"}</option>
+              <option value="">{game.effectiveVenue && !game.venue ? `${tr("По умолчанию тура")}: ${game.effectiveVenue.name}` : tr("Не указана")}</option>
               {venues.map((v) => (
                 <option key={v.id} value={v.id}>
                   {v.name}
                 </option>
               ))}
             </Select>
-            <Button type="button" variant="secondary" onClick={addVenue} aria-label="Добавить площадку">
+            <Button type="button" variant="secondary" onClick={addVenue} aria-label={tr("Добавить площадку")}>
               +
             </Button>
           </div>
         </Field>
 
-        <Field label="Статус">
+        <Field label={tr("Статус")}>
           <Select value={status} onChange={(e) => setStatus(e.target.value as Game["status"])}>
             {STATUSES.map((s) => (
               <option key={s} value={s}>
@@ -154,8 +156,8 @@ export function GameSheet({
                   value={withPenalties ? 1 : 0}
                   onChange={(v) => setWithPenalties(v === 1)}
                   options={[
-                    { value: 0, label: "Без пенальти" },
-                    { value: 1, label: "Серия пенальти" },
+                    { value: 0, label: tr("Без пенальти") },
+                    { value: 1, label: tr("Серия пенальти") },
                   ]}
                 />
                 {withPenalties && (
@@ -170,7 +172,7 @@ export function GameSheet({
         )}
 
         {status === "forfeit" && (
-          <Field label="Кто не явился" hint="Счёт подставится из регламента">
+          <Field label={tr("Кто не явился")} hint={tr("Счёт подставится из регламента")}>
             <Choice
               value={forfeitSide}
               onChange={setForfeitSide}
@@ -182,13 +184,13 @@ export function GameSheet({
           </Field>
         )}
 
-        <Field label="Видео / трансляция" hint="YouTube встроится на страницу матча">
+        <Field label={tr("Видео / трансляция")} hint={tr("YouTube встроится на страницу матча")}>
           <TextInput type="url" inputMode="url" value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} placeholder="https://" />
         </Field>
 
         {needsReason && (
-          <Field label="Причина исправления" hint="Попадёт в журнал правок">
-            <TextInput value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ошибка в протоколе" />
+          <Field label={tr("Причина исправления")} hint={tr("Попадёт в журнал правок")}>
+            <TextInput value={reason} onChange={(e) => setReason(e.target.value)} placeholder={tr("Ошибка в протоколе")} />
           </Field>
         )}
 
@@ -196,10 +198,10 @@ export function GameSheet({
         <ErrorBox message={error} />
         <div className="flex gap-2">
           <Button type="button" variant="secondary" className="flex-1" onClick={onClose}>
-            {warnings.length ? "Готово" : "Отмена"}
+            {warnings.length ? tr("Готово") : tr("Отмена")}
           </Button>
           <Button type="button" className="flex-[2]" disabled={busy || (needsReason && !reason.trim())} onClick={save}>
-            Сохранить
+            {tr("Сохранить")}
           </Button>
         </div>
       </div>
