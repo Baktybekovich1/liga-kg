@@ -1,0 +1,65 @@
+# Production-like stack for a single VPS. Secrets come from .env next to this file (see README).
+services:
+  database:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: liga
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "app", "-d", "liga"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+
+  php:
+    build: ./backend
+    environment:
+      APP_ENV: prod
+      APP_SECRET: ${APP_SECRET:?set APP_SECRET}
+      DATABASE_URL: postgresql://app:${POSTGRES_PASSWORD}@database:5432/liga?serverVersion=16&charset=utf8
+      MESSENGER_TRANSPORT_DSN: redis://redis:6379/messages
+      JWT_PASSPHRASE: ${JWT_PASSPHRASE:?set JWT_PASSPHRASE}
+      COOKIE_SECURE: ${COOKIE_SECURE:-1}
+      CORS_ALLOW_ORIGIN: ${CORS_ALLOW_ORIGIN:-^https?://localhost(:[0-9]+)?$}
+      MERCURE_URL: http://mercure/.well-known/mercure
+      MERCURE_PUBLIC_URL: ${PUBLIC_URL:-http://localhost}/.well-known/mercure
+      MERCURE_JWT_SECRET: ${MERCURE_JWT_SECRET:?set MERCURE_JWT_SECRET}
+    volumes:
+      # JWT key pair generated once with: docker compose run --rm php bin/console lexik:jwt:generate-keypair
+      - jwt_keys:/srv/app/config/jwt
+      - public_files:/srv/app/public
+    depends_on:
+      database:
+        condition: service_healthy
+
+  mercure:
+    image: dunglas/mercure
+    environment:
+      SERVER_NAME: ":80"
+      MERCURE_PUBLISHER_JWT_KEY: ${MERCURE_JWT_SECRET}
+      MERCURE_SUBSCRIBER_JWT_KEY: ${MERCURE_JWT_SECRET}
+      MERCURE_EXTRA_DIRECTIVES: anonymous
+
+  frontend:
+    build: ./frontend
+    environment:
+      API_INTERNAL_URL: http://nginx
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "${HTTP_PORT:-80}:80"
+    volumes:
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - public_files:/srv/app/public:ro
+    depends_on: [php, frontend, mercure]
+
+volumes:
+  db_data:
+  jwt_keys:
+  public_files:

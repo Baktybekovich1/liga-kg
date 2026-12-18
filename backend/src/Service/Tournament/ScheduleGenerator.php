@@ -60,6 +60,7 @@ final readonly class ScheduleGenerator
                 ->setNumber($r + 1)
                 ->setDate($input->firstRoundDate?->modify(sprintf('+%d days', $r * $input->daysBetweenRounds)));
             $this->em->persist($round);
+            $stage->getRounds()->add($round);
             $rounds[] = $round;
 
             foreach ($perGroup as [$group, $pairsByRound]) {
@@ -70,6 +71,8 @@ final readonly class ScheduleGenerator
                         ->setTeam1($a)
                         ->setTeam2($b)
                         ->setDate($round->getDate());
+                    // Keep the inverse side in sync for callers working within the same request
+                    $round->getGames()->add($game);
                     $this->em->persist($game);
                 }
             }
