@@ -129,6 +129,36 @@ final class RefereeProtocolTest extends ApiTestCase
         self::assertResponseIsSuccessful();
     }
 
+    public function testOfflineBatchIsAppliedInOrderAndIdempotent(): void
+    {
+        $client = static::createClient();
+        [$admin, $games, $players] = $this->setUpCompetition($client);
+        $game = $games[0];
+        $t1 = $game['team1']['id'];
+        $token = $this->req($client, 'POST', "/api/games/{$game['id']}/referee-links", $admin, ['json' => []])->toArray()['token'];
+
+        $g1 = (string) Uuid::v7();
+        $g2 = (string) Uuid::v7();
+        $ops = [
+            ['op' => 'lineup', 'side' => 1, 'playerIds' => $players[$t1]],
+            ['op' => 'start'],
+            ['op' => 'add', 'event' => ['id' => $g1, 'type' => 'goal', 'side' => 1, 'playerId' => $players[$t1][0]]],
+            ['op' => 'add', 'event' => ['id' => $g2, 'type' => 'goal', 'side' => 2]],
+            ['op' => 'remove', 'id' => $g2],
+            ['op' => 'remove', 'id' => (string) Uuid::v7()], // unknown: ignored
+        ];
+        $snap = $this->req($client, 'POST', "/api/referee/$token/sync", null, ['json' => ['ops' => $ops]])->toArray();
+        self::assertSame([1, 0], [$snap['game']['score1'], $snap['game']['score2']]);
+
+        // Network flapped: the same batch is resent → nothing doubles
+        $snap = $this->req($client, 'POST', "/api/referee/$token/sync", null, ['json' => ['ops' => $ops]])->toArray();
+        self::assertSame([1, 0], [$snap['game']['score1'], $snap['game']['score2']]);
+        self::assertCount(1, $snap['events']);
+
+        $snap = $this->req($client, 'POST', "/api/referee/$token/sync", null, ['json' => ['ops' => [['op' => 'close'], ['op' => 'close']]]])->toArray();
+        self::assertTrue($snap['game']['closed']);
+    }
+
     public function testInvalidTokenAndForeignAdmin(): void
     {
         $client = static::createClient();

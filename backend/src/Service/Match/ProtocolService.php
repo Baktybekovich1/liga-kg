@@ -150,7 +150,8 @@ final readonly class ProtocolService
     {
         $this->assertOpen($game, $source);
         $uuid = isset($data['id']) ? Uuid::fromString($data['id']) : Uuid::v7();
-        if ($this->em->getRepository(GameEvent::class)->findOneBy(['clientUuid' => $uuid])) {
+        // Check bypassing the soft-delete filter: an event that was sent and then undone must not come back on retry
+        if (false !== $this->em->getConnection()->fetchOne('SELECT 1 FROM game_event WHERE client_uuid = ?', [$uuid->toRfc4122()])) {
             return;
         }
         $type = GameEventType::tryFrom($data['type'] ?? '') ?? throw new TournamentException('Unknown event type.');

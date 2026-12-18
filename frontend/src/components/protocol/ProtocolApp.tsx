@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { offlineQueue } from "@/lib/offline-queue";
 import { textOn } from "@/lib/format";
 import { Button, ErrorBox, TextInput } from "@/components/ui/controls";
 import type { Protocol, ProtocolEvent, ProtocolPlayer, ProtocolTeam } from "./types";
@@ -55,34 +56,116 @@ export function ProtocolApp({ apiBase, admin = false }: { apiBase: string; admin
     [apiBase, admin, reason],
   );
 
-  // Initial load: state is only set asynchronously, after the response
+  // ---- Offline queue (referee only). Admins work online through the direct endpoints. ----
+  const scope = apiBase;
+  const [pending, setPending] = useState<Record<string, unknown>[]>([]);
+  const [online, setOnline] = useState(true);
+  const flushing = useRef(false);
+
+  const flush = useCallback(async () => {
+    if (admin || flushing.current) return;
+    flushing.current = true;
+    try {
+      const queued = await offlineQueue.all(scope);
+      if (queued.length === 0) return;
+      const res = await fetch(apiBase + "/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ ops: queued.map((q) => q.op) }),
+        credentials: "same-origin",
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        // Rejected by the server (e.g. closed protocol): drop the batch so it doesn't loop forever
+        setError(json.detail ?? `Ошибка ${res.status}`);
+      } else {
+        setData(json as Protocol);
+        await offlineQueue.saveSnapshot(scope, json);
+      }
+      await offlineQueue.remove(queued.map((q) => q.key!));
+      setPending((await offlineQueue.all(scope)).map((q) => q.op));
+      setOnline(true);
+    } catch {
+      setOnline(false);
+    } finally {
+      flushing.current = false;
+    }
+  }, [admin, apiBase, scope]);
+
+  /** One protocol operation: queued + sent in the background for the referee, direct call for admins. */
+  const send = useCallback(
+    async (op: Record<string, unknown>) => {
+      if (admin) {
+        const map: Record<string, [string, string, unknown?]> = {
+          lineup: ["/lineup", "PUT", { side: op.side, playerIds: op.playerIds }],
+          add: ["/events", "POST", op.event],
+          remove: [`/events/${op.id}`, "DELETE"],
+          close: ["/close", "POST", {}],
+        };
+        const target = map[op.op as string];
+        return target ? call(target[0], target[1], target[2]) : null;
+      }
+      await offlineQueue.add(scope, op);
+      setPending((p) => [...p, op]);
+      void flush();
+      return null;
+    },
+    [admin, call, flush, scope],
+  );
+
+  // Initial load: cached snapshot + queued ops first (works offline), then the network
   useEffect(() => {
     let cancelled = false;
-    fetch(apiBase, { headers: { Accept: "application/json" }, credentials: "same-origin" })
-      .then(async (res) => {
+    (async () => {
+      if (!admin) {
+        const [cached, queued] = await Promise.all([offlineQueue.loadSnapshot<Protocol>(scope).catch(() => undefined), offlineQueue.all(scope).catch(() => [])]);
+        if (cancelled) return;
+        if (cached) setData(cached);
+        setPending(queued.map((q) => q.op));
+        if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+      }
+      try {
+        const res = await fetch(apiBase, { headers: { Accept: "application/json" }, credentials: "same-origin" });
         const json = await res.json().catch(() => ({}));
         if (cancelled) return;
         if (!res.ok) return setError(json.detail ?? `Ошибка ${res.status}`);
         setData(json as Protocol);
+        if (!admin) await offlineQueue.saveSnapshot(scope, json);
         if (json.game.status === "scheduled" && !json.game.closed) setScreen("lineup");
-      })
-      .catch((e) => !cancelled && setError(String(e)));
+        void flush();
+      } catch {
+        if (!cancelled) setOnline(false);
+      }
+    })();
     return () => {
       cancelled = true;
     };
-  }, [apiBase]);
+  }, [admin, apiBase, flush, scope]);
+
+  // Retry when the network comes back and every 15 s while something is pending
+  useEffect(() => {
+    if (admin) return;
+    const onOnline = () => void flush();
+    window.addEventListener("online", onOnline);
+    const timer = setInterval(() => void flush(), 15000);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      clearInterval(timer);
+    };
+  }, [admin, flush]);
 
   if (!data) {
     return <main className="flex min-h-screen items-center justify-center p-6 text-center">{error ? <ErrorBox message={error} /> : "Загрузка…"}</main>;
   }
 
-  const team = (side: 1 | 2) => data.teams.find((t) => t.side === side)!;
-  const readOnly = data.game.closed && !admin;
+  const view = applyPending(data, pending);
+  const team = (side: 1 | 2) => view.teams.find((t) => t.side === side)!;
+  const readOnly = view.game.closed && !admin;
 
   async function addEvent(type: ProtocolEvent["type"], side: 1 | 2, playerId: number | null, assistPlayerId: number | null = null) {
     setFlow({ step: "idle" });
     if (navigator.vibrate) navigator.vibrate(30);
-    await call("/events", "POST", { id: uuid(), type, side, playerId, assistPlayerId });
+    await send({ op: "add", event: { id: uuid(), type, side, playerId, assistPlayerId } });
   }
 
   function pickPlayer(side: 1 | 2, playerId: number | null) {
@@ -96,8 +179,8 @@ export function ProtocolApp({ apiBase, admin = false }: { apiBase: string; admin
 
   // ---------- Lineup before kick-off ----------
   if (screen === "lineup") {
-    return <Lineup data={data} busy={busy} error={error} onSave={async (side, ids) => call("/lineup", "PUT", { side, playerIds: ids })} onDone={async () => {
-      if (!admin) await call("/start", "POST", {});
+    return <Lineup data={data} busy={busy} error={error} onSave={async (side, ids) => send({ op: "lineup", side, playerIds: ids })} onDone={async () => {
+      if (!admin) await send({ op: "start" });
       setScreen("live");
     }} />;
   }
@@ -107,8 +190,8 @@ export function ProtocolApp({ apiBase, admin = false }: { apiBase: string; admin
     return (
       <main className="mx-auto max-w-lg space-y-4 p-4 pb-safe">
         <h1 className="text-xl font-bold">Проверка протокола</h1>
-        <Scoreboard data={data} />
-        <EventList data={data} onRemove={null} />
+        <Scoreboard data={view} />
+        <EventList data={view} onRemove={null} />
         {admin && data.game.closed && (
           <TextInput placeholder="Причина исправления (в журнал)" value={reason} onChange={(e) => setReason(e.target.value)} />
         )}
@@ -117,7 +200,10 @@ export function ProtocolApp({ apiBase, admin = false }: { apiBase: string; admin
           <Button variant="secondary" className="flex-1" onClick={() => setScreen("live")}>
             Назад
           </Button>
-          <Button className="flex-[2]" disabled={busy || data.game.closed} onClick={async () => (await call("/close", "POST", {})) && setScreen("live")}>
+          <Button className="flex-[2]" disabled={busy || data.game.closed} onClick={async () => {
+            await send({ op: "close" });
+            setScreen("live");
+          }}>
             {data.game.closed ? "Матч закрыт" : "Закрыть матч"}
           </Button>
         </div>
@@ -132,7 +218,12 @@ export function ProtocolApp({ apiBase, admin = false }: { apiBase: string; admin
         {[data.game.competition, data.game.venue, data.game.time].filter(Boolean).join(" · ")}
         {data.referee ? ` · судья: ${data.referee}` : ""}
       </p>
-      <Scoreboard data={data} />
+      <Scoreboard data={view} />
+      {!admin && (!online || pending.length > 0) && (
+        <p className={`rounded-xl p-2 text-center text-xs ${online ? "bg-amber-50 text-amber-800" : "bg-red-50 text-red-700"}`}>
+          {online ? "Отправляем…" : "Нет сети — события сохранены в телефоне"} · не отправлено: {pending.length}
+        </p>
+      )}
       {readOnly && <p className="rounded-xl bg-neutral-200 p-3 text-center text-sm">Матч закрыт. Исправления вносит админ лиги.</p>}
       {admin && data.game.closed && (
         <TextInput placeholder="Причина исправления закрытого протокола" value={reason} onChange={(e) => setReason(e.target.value)} />
@@ -178,7 +269,7 @@ export function ProtocolApp({ apiBase, admin = false }: { apiBase: string; admin
         </Picker>
       )}
 
-      <EventList data={data} onRemove={readOnly ? null : (id) => call(`/events/${id}`, "DELETE")} />
+      <EventList data={view} onRemove={readOnly ? null : (id) => send({ op: "remove", id })} />
 
       {!readOnly && flow.step === "idle" && (
         <div className="mt-auto grid grid-cols-2 gap-2 pt-2">
@@ -191,6 +282,38 @@ export function ProtocolApp({ apiBase, admin = false }: { apiBase: string; admin
       {busy && <div className="fixed inset-x-0 top-0 h-1 animate-pulse bg-neutral-900" />}
     </main>
   );
+}
+
+/**
+ * Applies operations that are not on the server yet, so the referee sees the protocol as entered.
+ */
+function applyPending(data: Protocol, ops: Record<string, unknown>[]): Protocol {
+  if (ops.length === 0) return data;
+  const view: Protocol = { ...data, game: { ...data.game }, events: [...data.events] };
+  const nameOf = (side: number, id: unknown) => data.teams.find((t) => t.side === side)?.players.find((p) => p.id === id)?.name ?? null;
+  for (const op of ops) {
+    if (op.op === "start" && view.game.status === "scheduled") view.game.status = "live";
+    if (op.op === "close") {
+      view.game.closed = true;
+      view.game.status = "finished";
+    }
+    if (op.op === "add") {
+      const e = op.event as { id: string; type: ProtocolEvent["type"]; side: 1 | 2; playerId: number | null; assistPlayerId: number | null };
+      if (view.events.some((x) => x.id === e.id)) continue;
+      view.events.push({ id: e.id, type: e.type, side: e.side, playerId: e.playerId, playerName: nameOf(e.side, e.playerId), relatedTo: null, source: "referee" });
+      if (e.type === "goal" && e.assistPlayerId) {
+        view.events.push({ id: `${e.id}-a`, type: "assist", side: e.side, playerId: e.assistPlayerId, playerName: nameOf(e.side, e.assistPlayerId), relatedTo: e.id, source: "referee" });
+      }
+      if (view.game.status === "scheduled") view.game.status = "live";
+    }
+    if (op.op === "remove") {
+      view.events = view.events.filter((x) => x.id !== op.id && x.relatedTo !== op.id);
+    }
+  }
+  const goals = (side: number) => view.events.filter((e) => e.type === "goal" && e.side === side).length;
+  view.game.score1 = goals(1);
+  view.game.score2 = goals(2);
+  return view;
 }
 
 function Scoreboard({ data }: { data: Protocol }) {

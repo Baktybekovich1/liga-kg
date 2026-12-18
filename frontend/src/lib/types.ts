@@ -160,3 +160,6 @@ export type NewsPost = {
   hidden: boolean;
   publishedAt: string;
 };
+
+export type GalleryPhoto = { id: number; url: string; caption: string | null; game: string | null; round: string | null };
+export type SocialTemplate = { id: number; name: string; type: "announcement" | "result" | "playoff_stage" | "champion"; markup: string; css: string | null };

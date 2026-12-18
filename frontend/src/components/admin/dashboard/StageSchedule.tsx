@@ -8,6 +8,7 @@ import type { CompetitionTeam, Game, Round, StageSummary, VenueRef } from "@/lib
 import { BottomSheet, Button, ErrorBox, Field, Select } from "@/components/ui/controls";
 import { useResource } from "./useResource";
 import { GameSheet } from "./GameSheet";
+import { SocialImageSheet } from "@/components/admin/social/SocialImageSheet";
 
 /**
  * Rounds and games of one stage. Generator output arrives as a draft: the admin fixes dates
@@ -37,6 +38,7 @@ export function StageSchedule({
   const [editing, setEditing] = useState<Game | null>(null);
   const [adding, setAdding] = useState<Round | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [socialRound, setSocialRound] = useState<number | null>(null);
 
   async function publish(round: Round) {
     try {
@@ -66,6 +68,11 @@ export function StageSchedule({
               <h3 className="font-semibold">{roundLabel(round, t.round)}</h3>
               {round.date && <p className="text-xs text-neutral-500">{formatDate(round.date, lang)}</p>}
             </div>
+            {stage.type === "playoff" && (
+              <Button variant="secondary" className="min-h-10 text-sm" onClick={() => setSocialRound(round.id)}>
+                IG
+              </Button>
+            )}
             {round.published ? (
               <span className="rounded-full bg-green-50 px-2 py-1 text-xs text-green-700">опубликован</span>
             ) : (
@@ -108,6 +115,7 @@ export function StageSchedule({
         </section>
       ))}
 
+      {socialRound && <SocialImageSheet kinds={["playoff_stage"]} targetId={socialRound} onClose={() => setSocialRound(null)} />}
       {editing && (
         <GameSheet
           game={editing}

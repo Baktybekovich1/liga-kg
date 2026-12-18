@@ -23,6 +23,9 @@ export default async function AdminHome(props: PageProps<"/[lang]/admin">) {
           <Link href={`/${lang}/admin/platform/admins`} className="flex min-h-12 items-center justify-center rounded-xl bg-white font-semibold ring-1 ring-neutral-300">
             Админы
           </Link>
+          <Link href={`/${lang}/admin/platform/templates`} className="col-span-2 flex min-h-12 items-center justify-center rounded-xl bg-white font-semibold ring-1 ring-neutral-300">
+            Шаблоны Instagram
+          </Link>
         </div>
       )}
       <ul className="space-y-2">

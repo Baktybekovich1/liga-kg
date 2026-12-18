@@ -76,6 +76,38 @@ final class RefereeController extends AbstractController
         return $this->handle($token, fn (Game $g) => $this->protocol->close($g, ScoreSource::Referee));
     }
 
+    /**
+     * Offline mode: the referee app queues operations locally (IndexedDB) and sends them in one batch
+     * when the network is back. Applied in order; adds are idempotent by client UUID, removes by id.
+     * Body: {ops: [{op: "lineup"|"start"|"add"|"remove"|"penalties"|"close", ...}]}.
+     */
+    #[Route('/sync', methods: ['POST'])]
+    public function sync(string $token, Request $request): JsonResponse
+    {
+        $ops = $request->toArray()['ops'] ?? [];
+
+        return $this->handle($token, function (Game $g, $link) use ($ops): void {
+            foreach ($ops as $op) {
+                try {
+                    match ($op['op'] ?? null) {
+                        'lineup' => $this->protocol->setLineup($g, (int) $op['side'], array_map('intval', $op['playerIds'] ?? [])),
+                        'start' => $this->protocol->start($g),
+                        'add' => $this->protocol->addEvent($g, $op['event'] ?? [], ScoreSource::Referee, null, $link),
+                        'remove' => $this->protocol->removeEvent($g, (string) $op['id'], ScoreSource::Referee),
+                        'penalties' => $this->protocol->setPenalties($g, $op['penalties1'] ?? null, $op['penalties2'] ?? null, ScoreSource::Referee),
+                        'close' => $g->getClosedAt() ? null : $this->protocol->close($g, ScoreSource::Referee),
+                        default => throw new TournamentException('Unknown operation.'),
+                    };
+                } catch (TournamentException $e) {
+                    // A stale op must not block the rest of the queue (e.g. undo of an event that never arrived)
+                    if ('remove' !== ($op['op'] ?? null)) {
+                        throw $e;
+                    }
+                }
+            }
+        });
+    }
+
     private function handle(string $token, callable $action): JsonResponse
     {
         $link = $this->links->resolve($token);

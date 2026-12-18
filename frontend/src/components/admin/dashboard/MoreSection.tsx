@@ -5,6 +5,7 @@ import { api, errorText } from "@/lib/api-client";
 import type { Competition, CompetitionTeam } from "@/lib/types";
 import { BottomSheet, Button, Choice, ErrorBox, Field, Select, Stepper, TextInput } from "@/components/ui/controls";
 import { useResource } from "./useResource";
+import { SocialImageSheet } from "@/components/admin/social/SocialImageSheet";
 
 type Suspension = { id: number; kind: string; playerName: string | null; teamName: string; gamesLeft: number | null; untilEnd: boolean; reason?: string | null };
 type Award = { id: number; name: string; kind: string; suggested: boolean; player: { id: number; displayName: string } | null };
@@ -25,6 +26,7 @@ export function MoreSection({ competition, teams, onChanged }: { competition: Co
   const [reason, setReason] = useState("");
   const [awardName, setAwardName] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [championImage, setChampionImage] = useState(false);
 
   async function run(fn: () => Promise<unknown>) {
     setError(null);
@@ -113,6 +115,12 @@ export function MoreSection({ competition, teams, onChanged }: { competition: Co
             Завершить турнир
           </Button>
         )}
+        {(competition.status === "finished" || competition.status === "archived") && (
+          <Button variant="secondary" className="w-full" onClick={() => setChampionImage(true)}>
+            Картинка «Чемпион» для Instagram
+          </Button>
+        )}
+        {championImage && <SocialImageSheet kinds={["champion"]} targetId={competition.id} onClose={() => setChampionImage(false)} />}
         {competition.status === "finished" && (
           <Button
             variant="secondary"

@@ -5,7 +5,8 @@ import { apiGet, apiGetOrNull } from "@/lib/api-server";
 import { getDict } from "@/lib/i18n";
 import { formatDate, formatTime, roundLabel, youtubeId } from "@/lib/format";
 import { loadMatch, matchTitle, type PublicEvent } from "@/lib/match";
-import type { Competition, Game } from "@/lib/types";
+import type { Competition, Game, GalleryPhoto } from "@/lib/types";
+import { GalleryPreview } from "@/components/public/Gallery";
 import { Logo } from "@/components/ui/Logo";
 import { LiveRefresh } from "@/components/public/LiveRefresh";
 import { GameRow } from "@/components/public/GameRow";
@@ -29,10 +30,11 @@ export default async function MatchPage(props: PageProps<"/[lang]/[league]/match
   if (!game) notFound();
   const stage = await apiGet<{ id: number; competition: string; name: string }>(game.stage);
   const competition = await apiGet<Competition>(stage.competition);
-  const [events, suspensions, allGames] = await Promise.all([
+  const [events, suspensions, allGames, photos] = await Promise.all([
     apiGet<PublicEvent[]>(`/api/game_events?game=${game.id}`),
     apiGetOrNull<Suspension[]>(`/api/competitions/${competition.id}/suspensions`),
     apiGet<Game[]>(`/api/games?stage.competition=${competition.id}&status=finished&itemsPerPage=200&order[date]=desc`),
+    apiGet<GalleryPhoto[]>(`/api/gallery_photos?game=${game.id}&itemsPerPage=500`),
   ]);
 
   const teams = [game.team1, game.team2];
@@ -115,6 +117,8 @@ export default async function MatchPage(props: PageProps<"/[lang]/[league]/match
           </ul>
         </section>
       )}
+
+      <GalleryPreview photos={photos} allHref={`/${lang}/${league}/match/${game.id}/photos`} />
 
       {yt ? (
         <div className="aspect-video overflow-hidden rounded-2xl bg-black">

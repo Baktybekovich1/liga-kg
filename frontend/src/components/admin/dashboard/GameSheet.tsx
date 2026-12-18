@@ -6,6 +6,8 @@ import { formatTime } from "@/lib/format";
 import type { Dict } from "@/lib/i18n";
 import type { Game, VenueRef } from "@/lib/types";
 import { RefereeLinkBox } from "./RefereeLinkBox";
+import { GalleryUpload } from "./GalleryUpload";
+import { SocialImageSheet } from "@/components/admin/social/SocialImageSheet";
 import { BottomSheet, Button, Choice, ErrorBox, Field, Select, Stepper, TextInput, WarningBox } from "@/components/ui/controls";
 
 const STATUSES: Game["status"][] = ["scheduled", "live", "finished", "postponed", "cancelled", "forfeit"];
@@ -46,6 +48,7 @@ export function GameSheet({
   const [warnings, setWarnings] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [social, setSocial] = useState(false);
 
   const name1 = game.team1?.name ?? game.placeholder1 ?? "?";
   const name2 = game.team2?.name ?? game.placeholder2 ?? "?";
@@ -98,6 +101,15 @@ export function GameSheet({
     <BottomSheet open onClose={onClose} title={`${name1} — ${name2}`}>
       <div className="space-y-4">
         {game.team1 && game.team2 && protocolHref && <RefereeLinkBox gameId={game.id} protocolHref={protocolHref} />}
+        {game.team1 && game.team2 && (
+          <div className="grid grid-cols-2 gap-2">
+            <Button type="button" variant="secondary" onClick={() => setSocial(true)}>
+              Instagram
+            </Button>
+            <GalleryUpload endpoint={`/api/games/${game.id}/photos`} />
+          </div>
+        )}
+        {social && <SocialImageSheet kinds={hadResult ? ["result", "announcement"] : ["announcement"]} targetId={game.id} onClose={() => setSocial(false)} />}
         <div className="grid grid-cols-2 gap-3">
           <Field label="Дата">
             <TextInput type="date" value={date} onChange={(e) => setDate(e.target.value)} />
