@@ -147,3 +147,16 @@ export type Me = {
   superAdmin: boolean;
   leagues: { id: number; slug: string; name: string }[];
 };
+
+export type NewsPost = {
+  id: number;
+  kind: "manual" | "result" | "champion";
+  title: string;
+  titleKy: string | null;
+  body: string | null;
+  bodyKy: string | null;
+  imageUrl: string | null;
+  game: string | null;
+  hidden: boolean;
+  publishedAt: string;
+};

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { apiGet } from "@/lib/api-server";
 import { getDict } from "@/lib/i18n";
-import type { Competition, League } from "@/lib/types";
+import type { Competition, League, NewsPost } from "@/lib/types";
+import { NewsFeed } from "@/components/public/NewsFeed";
 
 const STATUS_ORDER = { active: 0, draft: 1, finished: 2, archived: 3 } as const;
 
@@ -9,9 +10,10 @@ const STATUS_ORDER = { active: 0, draft: 1, finished: 2, archived: 3 } as const;
 export default async function LeaguePage(props: PageProps<"/[lang]/[league]">) {
   const { lang, league: slug } = await props.params;
   const t = getDict(lang);
-  const [league, competitions] = await Promise.all([
+  const [league, competitions, news] = await Promise.all([
     apiGet<League>(`/api/leagues/${encodeURIComponent(slug)}`),
     apiGet<Competition[]>(`/api/competitions?league.slug=${encodeURIComponent(slug)}&itemsPerPage=100`),
+    apiGet<NewsPost[]>(`/api/news_posts?league.slug=${encodeURIComponent(slug)}&itemsPerPage=10`),
   ]);
   const sorted = [...competitions].sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status]);
   const description = (lang === "ky" ? league.descriptionKy : null) ?? league.description;
@@ -42,6 +44,7 @@ export default async function LeaguePage(props: PageProps<"/[lang]/[league]">) {
           ))}
         </ul>
       )}
+      <NewsFeed posts={news.filter((n) => !n.hidden)} lang={lang} league={slug} />
     </main>
   );
 }

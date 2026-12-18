@@ -58,6 +58,13 @@ final class MediaController extends AbstractController
         return $this->store($request, 'leagues', 'cover' === $kind ? 1600 : 512, fn (string $url) => 'cover' === $kind ? $league->setCoverUrl($url) : $league->setLogoUrl($url));
     }
 
+    // Free-standing image (news photo): stored and returned, attached by the caller
+    #[Route('/api/media/news', methods: ['POST'])]
+    public function newsImage(Request $request): JsonResponse
+    {
+        return $this->store($request, 'news', 1600, static fn () => null);
+    }
+
     /**
      * Bulk photos for one team's roster: file name = shirt number ("7.jpg", "07.jpeg").
      * Files that don't match a number are returned for manual assignment.

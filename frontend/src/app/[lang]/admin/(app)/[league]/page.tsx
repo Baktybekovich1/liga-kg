@@ -21,6 +21,9 @@ export default async function AdminLeaguePage(props: PageProps<"/[lang]/admin/[l
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold">{league.name}</h1>
         <span className="flex gap-3 text-sm">
+          <Link href={`/${lang}/admin/${slug}/news`} className="text-neutral-700 underline">
+            новости
+          </Link>
           <Link href={`/${lang}/admin/${slug}/settings`} className="text-neutral-700 underline">
             настройки
           </Link>

@@ -6,6 +6,7 @@ import { api, errorText } from "@/lib/api-client";
 import { textOn } from "@/lib/format";
 import type { League, VenueRef } from "@/lib/types";
 import { Logo } from "@/components/ui/Logo";
+import { PhotoInput } from "@/components/ui/PhotoInput";
 import { BottomSheet, Button, ErrorBox, Field, TextInput, Toggle } from "@/components/ui/controls";
 import { useResource } from "@/components/admin/dashboard/useResource";
 
@@ -93,6 +94,8 @@ export function LeagueSettings({ lang, initial }: { lang: string; initial: Leagu
             <TextInput value={form.primaryColor} onChange={(e) => setForm({ ...form, primaryColor: e.target.value })} />
           </div>
         </Field>
+        <PhotoInput endpoint={`/api/leagues/${league.slug}/logo`} label="Логотип" capture={false} onUploaded={(url) => setForm((f) => ({ ...f, logoUrl: url }))} />
+        <PhotoInput endpoint={`/api/leagues/${league.slug}/cover`} label="Обложка" capture={false} onUploaded={(url) => setForm((f) => ({ ...f, coverUrl: url }))} />
         <Field label="Логотип (ссылка)">
           <TextInput type="url" value={form.logoUrl} onChange={(e) => setForm({ ...form, logoUrl: e.target.value })} placeholder="https://" />
         </Field>
