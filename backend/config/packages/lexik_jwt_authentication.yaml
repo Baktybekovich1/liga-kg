@@ -1,0 +1,20 @@
+lexik_jwt_authentication:
+    secret_key: '%env(resolve:JWT_SECRET_KEY)%'
+    public_key: '%env(resolve:JWT_PUBLIC_KEY)%'
+    pass_phrase: '%env(JWT_PASSPHRASE)%'
+    # Short-lived access token, renewed via the refresh cookie
+    token_ttl: 900
+    token_extractors:
+        # Cookie for the browser (Next.js SSR forwards it), header for API clients and tests
+        authorization_header:
+            enabled: true
+        cookie:
+            enabled: true
+            name: BEARER
+    set_cookies:
+        BEARER:
+            samesite: lax
+            path: /
+            httpOnly: true
+            secure: '%env(bool:COOKIE_SECURE)%'
+    remove_token_from_body_when_cookies_used: false

@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../vendor/symfony/routing/Loader/schema/routing.schema.json
+
+# This file is the entry point to configure the routes of your app.
+# Methods with the #[Route] attribute are automatically imported.
+# See also https://symfony.com/doc/current/routing.html
+
+# To list all registered routes, run the following command:
+#   bin/console debug:router
+
+controllers:
+    resource: routing.controllers
+
+# Handled by the security firewall (json_login / refresh_jwt / logout); routes only need to exist
+auth_login:
+    path: /api/auth/login
+    methods: [POST]
+auth_refresh:
+    path: /api/auth/refresh
+    methods: [POST]
+auth_logout:
+    path: /api/auth/logout
+    methods: [POST]

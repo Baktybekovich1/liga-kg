@@ -1,0 +1,7 @@
+framework:
+    # Interface languages: Russian (default) and Kyrgyz; the locale is part of the frontend URL
+    default_locale: ru
+    enabled_locales: ['ru', 'ky']
+    translator:
+        default_path: '%kernel.project_dir%/translations'
+        fallbacks: ['ru']
