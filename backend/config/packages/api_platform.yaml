@@ -13,6 +13,9 @@ api_platform:
         html: ['text/html']
     defaults:
         stateless: true
+        # Frontend relies on explicit nulls (e.g. score not entered yet)
+        normalization_context:
+            skip_null_values: false
         pagination_client_items_per_page: true
         pagination_maximum_items_per_page: 200
         cache_headers:

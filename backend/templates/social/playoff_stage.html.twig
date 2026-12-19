@@ -1,0 +1,11 @@
+<div class="canvas {{ format }}">
+  {% if background %}<div class="bg" style="background-image:url('{{ background }}')"></div>{% endif %}
+  <div class="layer">
+    <div class="league">{% if league.logo %}<img src="{{ league.logo }}">{% endif %}{{ league.name }}</div>
+    <div class="big" style="margin-top:40px">{{ round }}</div>
+  </div>
+  <div class="layer meta" style="font-size:46px">
+    {% for pair in pairs %}<div>{{ pair }}</div>{% endfor %}
+  </div>
+  <div class="layer meta">{{ competition }}</div>
+</div>

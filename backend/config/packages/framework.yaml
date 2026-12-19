@@ -13,3 +13,8 @@ when@test:
         test: true
         session:
             storage_factory_id: session.storage.factory.mock_file
+        http_client:
+            # No real network in tests: Gotenberg answers with a fake PNG
+            mock_response_factory: App\Tests\Support\GotenbergMock
+    services:
+        App\Tests\Support\GotenbergMock: ~

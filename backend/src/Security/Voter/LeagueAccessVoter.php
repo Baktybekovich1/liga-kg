@@ -27,11 +27,13 @@ final class LeagueAccessVoter extends Voter
     public const COMPETITION_EDIT = 'COMPETITION_EDIT';
     public const COMPETITION_STRUCTURE_EDIT = 'COMPETITION_STRUCTURE_EDIT';
     public const TEMPLATE_EDIT = 'TEMPLATE_EDIT';
+    // Content rights are separate from sports rights so "news only" editors can be added without a new role in code
+    public const NEWS_EDIT = 'NEWS_EDIT';
 
     protected function supports(string $attribute, mixed $subject): bool
     {
         return match ($attribute) {
-            self::LEAGUE_EDIT => $subject instanceof LeagueOwnedInterface,
+            self::LEAGUE_EDIT, self::NEWS_EDIT => $subject instanceof LeagueOwnedInterface,
             self::COMPETITION_EDIT, self::COMPETITION_STRUCTURE_EDIT => $subject instanceof CompetitionOwnedInterface,
             self::TEMPLATE_EDIT => $subject instanceof CompetitionTemplate,
             default => false,
@@ -60,7 +62,7 @@ final class LeagueAccessVoter extends Voter
 
             return false;
         }
-        if (self::LEAGUE_EDIT === $attribute) {
+        if (self::LEAGUE_EDIT === $attribute || self::NEWS_EDIT === $attribute) {
             return true;
         }
 

@@ -26,13 +26,14 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Index(columns: ['last_name', 'first_name'])]
 #[ApiResource(
     operations: [
-        new GetCollection(),
-        new Get(),
+        // Raw cards are for admins; the public uses /api/players/{id}/profile (respects privacy flags)
+        new GetCollection(security: "is_granted('ROLE_LEAGUE_ADMIN')"),
+        new Get(security: "is_granted('ROLE_LEAGUE_ADMIN')"),
         new Post(security: "is_granted('ROLE_LEAGUE_ADMIN')"),
         new Patch(security: "is_granted('PLAYER_EDIT', object)"),
         new Delete(security: "is_granted('PLAYER_EDIT', object)", processor: ArchiveProcessor::class),
     ],
-    normalizationContext: ['groups' => ['player:read']],
+    normalizationContext: ['groups' => ['player:read', 'player:admin']],
     denormalizationContext: ['groups' => ['player:write']],
     order: ['lastName' => 'ASC', 'firstName' => 'ASC'],
 )]
@@ -51,23 +52,23 @@ class Player implements ArchivableInterface
     // Nullable only after a legal erasure request (anonymizedAt is set then)
     #[ORM\Column(length: 80, nullable: true)]
     #[Assert\NotBlank(groups: ['Default'])]
-    #[Groups(['player:write'])]
+    #[Groups(['player:admin', 'player:write'])]
     private ?string $firstName = null;
 
     #[ORM\Column(length: 80, nullable: true)]
-    #[Groups(['player:write'])]
+    #[Groups(['player:admin', 'player:write'])]
     private ?string $lastName = null;
 
     #[ORM\Column(length: 80, nullable: true)]
-    #[Groups(['player:write'])]
+    #[Groups(['player:admin', 'player:write'])]
     private ?string $middleName = null;
 
     #[ORM\Column(length: 500, nullable: true)]
-    #[Groups(['player:write'])]
+    #[Groups(['player:admin', 'player:write'])]
     private ?string $photoUrl = null;
 
     #[ORM\Column(type: 'date_immutable', nullable: true)]
-    #[Groups(['player:write'])]
+    #[Groups(['player:admin', 'player:write'])]
     private ?\DateTimeImmutable $birthDate = null;
 
     #[ORM\Column(type: 'smallint', nullable: true)]

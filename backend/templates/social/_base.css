@@ -1,0 +1,18 @@
+/* Shared look of built-in templates. Canvas size comes from the wrapper (story 1080x1920, post 1080x1080). */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { width: var(--w); height: var(--h); font-family: "DejaVu Sans", Arial, sans-serif; color: var(--fg); background: var(--brand); overflow: hidden; }
+.canvas { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 80px 60px; }
+.bg { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: .35; }
+.layer { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; width: 100%; }
+.league { display: flex; align-items: center; gap: 24px; font-size: 40px; font-weight: 700; }
+.league img, .logo { width: 96px; height: 96px; border-radius: 50%; background: #fff; object-fit: contain; }
+.kicker { font-size: 44px; letter-spacing: 6px; text-transform: uppercase; opacity: .85; margin-top: 30px; }
+.teams { display: flex; flex-direction: row; align-items: center; justify-content: space-between; width: 100%; gap: 30px; }
+.team { display: flex; flex-direction: column; align-items: center; gap: 26px; width: 38%; text-align: center; font-size: 46px; font-weight: 700; }
+.team .logo { width: 240px; height: 240px; }
+.initials { display: flex; align-items: center; justify-content: center; font-size: 90px; color: var(--brand); }
+.center { font-size: 150px; font-weight: 900; }
+.meta { font-size: 40px; opacity: .9; text-align: center; line-height: 1.4; }
+.big { font-size: 96px; font-weight: 900; text-align: center; line-height: 1.1; }
+.story .teams { flex-direction: column; gap: 60px; }
+.story .team { width: 100%; }

@@ -56,6 +56,10 @@ class League implements ArchivableInterface, LeagueOwnedInterface
     #[ORM\Column(length: 64, unique: true)]
     #[Assert\NotBlank]
     #[Assert\Regex('/^[a-z0-9][a-z0-9-]{1,62}$/')]
+    // Path segments used by the frontend itself
+    #[Assert\NotIdenticalTo('admin')]
+    #[Assert\NotIdenticalTo('api')]
+    #[Assert\NotIdenticalTo('platform')]
     #[Groups(['league:read', 'league:write', 'league:ref'])]
     #[ApiProperty(identifier: true)]
     private string $slug = '';

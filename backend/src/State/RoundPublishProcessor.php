@@ -14,8 +14,10 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class RoundPublishProcessor implements ProcessorInterface
 {
-    public function __construct(private EntityManagerInterface $em)
-    {
+    public function __construct(
+        private EntityManagerInterface $em,
+        private \App\Service\NewsGenerator $news,
+    ) {
     }
 
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): Round
@@ -24,6 +26,7 @@ final readonly class RoundPublishProcessor implements ProcessorInterface
         $data->setPublished(true);
         foreach ($data->getGames() as $game) {
             $game->setPublished(true);
+            $this->news->forGame($game);
         }
         $this->em->flush();
 

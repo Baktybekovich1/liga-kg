@@ -15,7 +15,9 @@ use App\Entity\Division;
 use App\Entity\Game;
 use App\Entity\GameEvent;
 use App\Entity\GroupTeam;
+use App\Entity\GalleryPhoto;
 use App\Entity\League;
+use App\Entity\NewsPost;
 use App\Entity\RosterEntry;
 use App\Entity\Round;
 use App\Entity\Stage;
@@ -51,6 +53,8 @@ final readonly class VisibilityExtension implements QueryCollectionExtensionInte
         Round::class => ['competition' => 'stage.competition', 'published' => true],
         Game::class => ['competition' => 'stage.competition', 'published' => true],
         GameEvent::class => ['competition' => 'game.stage.competition', 'published' => false, 'via' => 'game'],
+        GalleryPhoto::class => ['competition' => null, 'league' => 'league', 'published' => false],
+        NewsPost::class => ['competition' => null, 'league' => 'league', 'published' => false, 'notHidden' => true],
     ];
 
     public function __construct(private Security $security)
@@ -108,6 +112,9 @@ final readonly class VisibilityExtension implements QueryCollectionExtensionInte
         $publicConditions[] = sprintf('%s.status = :%s', $leagueAlias, $p);
         $qb->setParameter($p, LeagueStatus::Published);
 
+        if ($config['notHidden'] ?? false) {
+            $publicConditions[] = sprintf('%s.hidden = false', $root);
+        }
         if ($config['published']) {
             $publicConditions[] = sprintf('%s.published = true', $root);
         }

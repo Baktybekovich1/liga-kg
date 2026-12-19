@@ -1,0 +1,104 @@
+# Production-like stack for a single VPS. Secrets come from .env next to this file (see README).
+services:
+  database:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: liga
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "app", "-d", "liga"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+
+  php:
+    build: ./backend
+    environment:
+      APP_ENV: prod
+      APP_SECRET: ${APP_SECRET:?set APP_SECRET}
+      DATABASE_URL: postgresql://app:${POSTGRES_PASSWORD}@database:5432/liga?serverVersion=16&charset=utf8
+      MESSENGER_TRANSPORT_DSN: redis://redis:6379/messages
+      JWT_PASSPHRASE: ${JWT_PASSPHRASE:?set JWT_PASSPHRASE}
+      COOKIE_SECURE: ${COOKIE_SECURE:-1}
+      CORS_ALLOW_ORIGIN: ${CORS_ALLOW_ORIGIN:-^https?://localhost(:[0-9]+)?$}
+      MERCURE_URL: http://mercure/.well-known/mercure
+      MERCURE_PUBLIC_URL: ${PUBLIC_URL:-http://localhost}/.well-known/mercure
+      MERCURE_JWT_SECRET: ${MERCURE_JWT_SECRET:?set MERCURE_JWT_SECRET}
+      # Photos: MEDIA_STORAGE=local (volume "uploads", served by nginx) or s3 (then MEDIA_PUBLIC_URL = bucket/CDN URL incl. "media")
+      MEDIA_STORAGE: ${MEDIA_STORAGE:-local}
+      MEDIA_PUBLIC_URL: ${MEDIA_PUBLIC_URL:-/uploads}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_KEY: ${S3_KEY:-}
+      S3_SECRET: ${S3_SECRET:-}
+      GOTENBERG_URL: http://gotenberg:3000
+    volumes:
+      # JWT key pair generated once with: docker compose run --rm php bin/console lexik:jwt:generate-keypair
+      - jwt_keys:/srv/app/config/jwt
+      # Only uploads are shared: a volume over the whole public/ would keep stale files after image updates
+      - uploads:/srv/app/public/uploads
+    depends_on:
+      database:
+        condition: service_healthy
+
+  # Messenger worker: live score pushes to Mercure
+  worker:
+    build: ./backend
+    command: ["php", "bin/console", "messenger:consume", "async", "--time-limit=3600", "-vv"]
+    restart: unless-stopped
+    environment:
+      APP_ENV: prod
+      APP_SECRET: ${APP_SECRET}
+      DATABASE_URL: postgresql://app:${POSTGRES_PASSWORD}@database:5432/liga?serverVersion=16&charset=utf8
+      MESSENGER_TRANSPORT_DSN: redis://redis:6379/messages
+      JWT_PASSPHRASE: ${JWT_PASSPHRASE}
+      MERCURE_URL: http://mercure/.well-known/mercure
+      MERCURE_PUBLIC_URL: ${PUBLIC_URL:-http://localhost}/.well-known/mercure
+      MERCURE_JWT_SECRET: ${MERCURE_JWT_SECRET}
+      MEDIA_STORAGE: ${MEDIA_STORAGE:-local}
+      MEDIA_PUBLIC_URL: ${MEDIA_PUBLIC_URL:-/uploads}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_KEY: ${S3_KEY:-}
+      S3_SECRET: ${S3_SECRET:-}
+    depends_on: [database, redis]
+
+  # Headless Chrome for Instagram images (Twig → HTML → PNG)
+  gotenberg:
+    image: gotenberg/gotenberg:8.40.0
+    restart: unless-stopped
+
+  mercure:
+    # Pinned: the subscribe API changed across versions ("topic" -> "match")
+    image: dunglas/mercure:v1.1.9
+    environment:
+      SERVER_NAME: ":80"
+      MERCURE_PUBLISHER_JWT_KEY: ${MERCURE_JWT_SECRET}
+      MERCURE_SUBSCRIBER_JWT_KEY: ${MERCURE_JWT_SECRET}
+      MERCURE_EXTRA_DIRECTIVES: anonymous
+
+  frontend:
+    build: ./frontend
+    environment:
+      API_INTERNAL_URL: http://nginx
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "${HTTP_PORT:-80}:80"
+    volumes:
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - uploads:/srv/app/public/uploads:ro
+    depends_on: [php, frontend, mercure]
+
+volumes:
+  db_data:
+  jwt_keys:
+  uploads:
