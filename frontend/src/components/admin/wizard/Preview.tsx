@@ -32,20 +32,20 @@ export function Preview({ state, t }: { state: WizardState; t: Dict }) {
     if (stage.type === "playoff") {
       const rounds = playoffRounds(teamsIn);
       blocks.push(
-        <section key={stage.key} className="rounded-2xl bg-white p-4 shadow-sm">
-          <h3 className="font-semibold">
+        <section key={stage.key} className="card p-4">
+          <h3 className="font-display font-semibold">
             {stage.name} · {teamsIn} команд
           </h3>
           <ol className="mt-2 flex flex-wrap gap-2 text-sm">
             {rounds.map((r) => (
-              <li key={r} className="rounded-lg bg-neutral-100 px-2 py-1">
+              <li key={r} className="rounded-lg bg-hair px-2 py-1">
                 {r}
                 {stage.playoffLegs === 2 && r !== "Финал" ? " (2 матча)" : ""}
               </li>
             ))}
-            {stage.thirdPlaceGame && <li className="rounded-lg bg-neutral-100 px-2 py-1">{tr("за 3-е место")}</li>}
+            {stage.thirdPlaceGame && <li className="rounded-lg bg-hair px-2 py-1">{tr("за 3-е место")}</li>}
           </ol>
-          <p className="mt-2 text-xs text-neutral-500">
+          <p className="mt-2 text-xs text-muted">
             {stage.playoffSeeding === "classic" ? "Посев: 1–4, 2–3 (из групп: A1–B2, B1–A2)" : "Пары задаются вручную"} · ничья:{" "}
             {stage.drawResolution === "penalties" ? "сразу пенальти" : "доп. время, затем пенальти"}
           </p>
@@ -60,13 +60,13 @@ export function Preview({ state, t }: { state: WizardState; t: Dict }) {
     const { rounds, games } = roundRobinNumbers(perGroup, stage.roundRobinCycles);
     const q = stage.qualifiersPerGroup ?? 0;
     blocks.push(
-      <section key={stage.key} className="rounded-2xl bg-white p-4 shadow-sm">
-        <h3 className="font-semibold">{stage.name}</h3>
-        <p className="text-xs text-neutral-500">
+      <section key={stage.key} className="card p-4">
+        <h3 className="font-display font-semibold">{stage.name}</h3>
+        <p className="text-xs text-muted">
           {groups > 1 ? `${groups} группы по ~${perGroup}` : `${perGroup} команд`} · {rounds} туров · {games * groups} матчей
         </p>
         <table className="mt-3 w-full text-sm">
-          <thead className="text-xs text-neutral-500">
+          <thead className="text-xs text-muted">
             <tr>
               <th className="text-left font-medium">{t.team}</th>
               <th className="font-medium">{t.played}</th>
@@ -75,18 +75,18 @@ export function Preview({ state, t }: { state: WizardState; t: Dict }) {
           </thead>
           <tbody>
             {Array.from({ length: Math.min(perGroup, 6) }, (_, i) => (
-              <tr key={i} className="border-t border-neutral-100">
+              <tr key={i} className="border-t border-hair">
                 <td className="py-1.5">
-                  <span className={`mr-2 inline-block w-5 rounded text-center text-xs ${i < q ? "bg-green-600 text-white" : "text-neutral-500"}`}>{i + 1}</span>
+                  <span className={`mr-2 inline-block w-5 rounded text-center text-xs ${i < q ? "bg-green-600 text-white" : "text-muted"}`}>{i + 1}</span>
                   {groups > 1 ? `${String.fromCharCode(65)}${i + 1}` : `Команда ${i + 1}`}
                 </td>
-                <td className="text-center text-neutral-400">0</td>
+                <td className="text-center text-muted">0</td>
                 <td className="text-center font-semibold">0</td>
               </tr>
             ))}
           </tbody>
         </table>
-        <p className="mt-2 text-xs text-neutral-500">
+        <p className="mt-2 text-xs text-muted">
           Победа/ничья/поражение: {state.regulation.pointsWin}/{state.regulation.pointsDraw}/{state.regulation.pointsLoss} · при равенстве:{" "}
           {state.regulation.tiebreakers.map((k) => t.tiebreaker[k]).join(" → ")}
         </p>

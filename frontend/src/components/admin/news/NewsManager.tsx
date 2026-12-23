@@ -41,24 +41,33 @@ export function NewsManager({ league }: { league: League }) {
   return (
     <main className="space-y-3">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold">{tr("Новости")}</h1>
+        <h1 className="font-display text-xl font-bold">{tr("Новости")}</h1>
         <Button className="min-h-10 text-sm" onClick={() => setEdit({ title: "" })}>
           {tr("+ Новость")}
         </Button>
       </div>
-      <ul className="space-y-2">
+      <ul className="grid gap-3 sm:grid-cols-2">
         {(posts.data ?? []).map((p) => (
           <li key={p.id}>
-            <button type="button" onClick={() => setEdit(p)} className={`block w-full rounded-2xl bg-white p-3 text-left shadow-sm ${p.hidden ? "opacity-50" : ""}`}>
-              <span className="block text-xs text-neutral-500">
-                {tr(KIND[p.kind])} · {new Date(p.publishedAt).toLocaleDateString("ru-RU")}
-                {p.hidden ? ` · ${tr("скрыта")}` : ""}
+            <button
+              type="button"
+              onClick={() => setEdit(p)}
+              className={`flex h-full w-full items-center gap-3 card p-3 text-left ${p.hidden ? "opacity-50" : ""}`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {p.imageUrl && <img src={p.imageUrl} alt="" className="h-14 w-14 shrink-0 rounded-lg object-cover" loading="lazy" />}
+              <span className="min-w-0">
+                <span className="block text-xs text-muted">
+                  {tr(KIND[p.kind])} · {new Date(p.publishedAt).toLocaleDateString("ru-RU")}
+                  {p.hidden ? ` · ${tr("скрыта")}` : ""}
+                </span>
+                <span className="font-semibold">{p.title}</span>
               </span>
-              <span className="font-semibold">{p.title}</span>
             </button>
           </li>
         ))}
       </ul>
+      {posts.data?.length === 0 && <p className="card p-6 text-center text-sm text-muted">{tr("Новостей пока нет")}</p>}
       {edit && (
         <BottomSheet open onClose={() => setEdit(null)} title={edit.id ? tr("Редактировать") : tr("Новая новость")}>
           <div className="space-y-3">
@@ -66,13 +75,21 @@ export function NewsManager({ league }: { league: League }) {
               <TextInput value={edit.title ?? ""} onChange={(e) => setEdit({ ...edit, title: e.target.value })} />
             </Field>
             <Field label={tr("Текст")}>
-              <textarea className="block min-h-32 w-full rounded-xl bg-white p-3 ring-1 ring-neutral-300" value={edit.body ?? ""} onChange={(e) => setEdit({ ...edit, body: e.target.value })} />
+              <textarea
+                className="block min-h-32 w-full rounded-xl bg-white p-3 ring-1 ring-line"
+                value={edit.body ?? ""}
+                onChange={(e) => setEdit({ ...edit, body: e.target.value })}
+              />
             </Field>
             <Field label={tr("Заголовок на кыргызском (необязательно)")}>
               <TextInput value={edit.titleKy ?? ""} onChange={(e) => setEdit({ ...edit, titleKy: e.target.value })} />
             </Field>
             <Field label={tr("Текст на кыргызском (необязательно)")}>
-              <textarea className="block min-h-24 w-full rounded-xl bg-white p-3 ring-1 ring-neutral-300" value={edit.bodyKy ?? ""} onChange={(e) => setEdit({ ...edit, bodyKy: e.target.value })} />
+              <textarea
+                className="block min-h-24 w-full rounded-xl bg-white p-3 ring-1 ring-line"
+                value={edit.bodyKy ?? ""}
+                onChange={(e) => setEdit({ ...edit, bodyKy: e.target.value })}
+              />
             </Field>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {edit.imageUrl && <img src={edit.imageUrl} alt="" className="aspect-video w-full rounded-xl object-cover" />}
@@ -83,7 +100,13 @@ export function NewsManager({ league }: { league: League }) {
               {tr("Сохранить")}
             </Button>
             {edit.id && (
-              <Button variant="ghost" className="w-full text-red-600" onClick={() => confirm(tr("Удалить новость?")) && api(`/api/news_posts/${edit.id}`, { method: "DELETE" }).then(() => (setEdit(null), posts.reload()))}>
+              <Button
+                variant="ghost"
+                className="w-full text-red-600"
+                onClick={() =>
+                  confirm(tr("Удалить новость?")) && api(`/api/news_posts/${edit.id}`, { method: "DELETE" }).then(() => (setEdit(null), posts.reload()))
+                }
+              >
                 {tr("Удалить")}
               </Button>
             )}

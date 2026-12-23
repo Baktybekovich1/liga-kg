@@ -8,15 +8,7 @@ import { BottomSheet, Button, ErrorBox, Field, TextInput } from "@/components/ui
 import { Logo } from "@/components/ui/Logo";
 
 // Participants of the competition. Teams are global: search an existing one first, create only if missing.
-export function TeamsSection({
-  competition,
-  teams,
-  onChange,
-}: {
-  competition: Competition;
-  teams: CompetitionTeam[];
-  onChange: () => void;
-}) {
+export function TeamsSection({ competition, teams, onChange }: { competition: Competition; teams: CompetitionTeam[]; onChange: () => void }) {
   const tr = useTr();
   const editable = competition.status === "draft";
   const [open, setOpen] = useState(false);
@@ -69,19 +61,20 @@ export function TeamsSection({
   return (
     <section className="space-y-2">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-bold">Команды · {teams.length}</h2>
+        <h2 className="font-display text-lg font-bold">
+          {tr("Команды")} · {teams.length}
+        </h2>
         {editable && (
           <Button variant="secondary" className="min-h-10 text-sm" onClick={() => setOpen(true)}>
             {tr("+ Добавить")}
           </Button>
         )}
       </div>
-      <ul className="divide-y divide-neutral-100 rounded-2xl bg-white shadow-sm">
+      <ul className="divide-y divide-hair card">
         {teams.map((ct) => (
           <li key={ct.id} className="flex min-h-14 items-center gap-3 px-4">
-            <Logo src={ct.team.logoUrl} name={ct.name} size={28} />
+            <Logo src={ct.team.logoUrl} name={ct.name} size={32} color={ct.team.kitColor} />
             <span className="flex-1 truncate font-medium">{ct.name}</span>
-            <span className="h-4 w-4 rounded-full ring-1 ring-neutral-300" style={{ background: ct.team.kitColor }} title={tr("Цвет формы")} />
             {editable && (
               <button type="button" onClick={() => remove(ct)} className="h-11 px-2 text-sm text-red-600">
                 {tr("Удалить")}
@@ -89,9 +82,9 @@ export function TeamsSection({
             )}
           </li>
         ))}
-        {teams.length === 0 && <li className="p-4 text-sm text-neutral-500">{tr("Пока никого")}</li>}
+        {teams.length === 0 && <li className="p-4 text-sm text-muted">{tr("Пока никого")}</li>}
       </ul>
-      {!editable && <p className="text-xs text-neutral-500">{tr("Турнир начался: составы заморожены.")}</p>}
+      {!editable && <p className="text-xs text-muted">{tr("Турнир начался: составы заморожены.")}</p>}
 
       <BottomSheet open={open} onClose={() => setOpen(false)} title={tr("Добавить команду")}>
         <div className="space-y-3">
@@ -105,9 +98,9 @@ export function TeamsSection({
                   type="button"
                   disabled={busy || taken.has(team.id)}
                   onClick={() => add(`/api/teams/${team.id}`)}
-                  className="flex min-h-14 w-full items-center gap-3 rounded-xl bg-white px-4 text-left ring-1 ring-neutral-300 disabled:opacity-50"
+                  className="flex min-h-14 w-full items-center gap-3 rounded-xl bg-card px-4 text-left ring-1 ring-line disabled:opacity-50"
                 >
-                  <Logo src={team.logoUrl} name={team.name} size={28} />
+                  <Logo src={team.logoUrl} name={team.name} size={32} color={team.kitColor} />
                   <span className="flex-1">{team.name}</span>
                   {taken.has(team.id) ? tr("уже в турнире") : "+"}
                 </button>

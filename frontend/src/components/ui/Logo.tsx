@@ -1,6 +1,8 @@
 /* eslint-disable @next/next/no-img-element */
-// Team/league logo with an initials fallback. Plain <img> + lazy loading keeps pages light on slow networks.
-export function Logo({ src, name, size = 32 }: { src: string | null | undefined; name: string; size?: number }) {
+import { textOn } from "@/lib/format";
+
+// Team/league logo with an initials fallback on the team kit color. Plain <img> + lazy loading keeps pages light on slow networks.
+export function Logo({ src, name, size = 32, color }: { src: string | null | undefined; name: string; size?: number; color?: string | null }) {
   if (src) {
     return (
       <img
@@ -22,8 +24,8 @@ export function Logo({ src, name, size = 32 }: { src: string | null | undefined;
     .toUpperCase();
   return (
     <span
-      className="inline-flex shrink-0 items-center justify-center rounded-full bg-neutral-200 font-semibold text-neutral-600"
-      style={{ width: size, height: size, fontSize: size * 0.38 }}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full font-semibold ${color ? "" : "bg-neutral-200 text-neutral-600"}`}
+      style={{ width: size, height: size, fontSize: size * 0.38, ...(color ? { background: color, color: textOn(color) } : {}) }}
       aria-hidden
     >
       {initials}

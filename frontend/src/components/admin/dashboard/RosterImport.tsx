@@ -70,12 +70,16 @@ export function RosterImport({ competitionId, onDone }: { competitionId: number;
 
   return (
     <section className="space-y-3">
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2 lg:max-w-xl">
         {/* File download from the API, not a page: plain anchor with download on purpose */}
-        <a href="/api/roster-import/template" download className="flex min-h-12 items-center justify-center rounded-xl bg-white text-sm font-semibold ring-1 ring-neutral-300">
+        <a
+          href="/api/roster-import/template"
+          download
+          className="flex min-h-12 items-center justify-center rounded-xl bg-card text-sm font-semibold ring-1 ring-line"
+        >
           {tr("Шаблон Excel")}
         </a>
-        <label className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl bg-neutral-900 text-sm font-semibold text-white">
+        <label className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl bg-brand text-sm font-semibold text-white">
           {busy ? tr("Читаем…") : tr("Загрузить Excel")}
           <input
             type="file"
@@ -89,21 +93,19 @@ export function RosterImport({ competitionId, onDone }: { competitionId: number;
 
       {rows && (
         <>
-          <p className="text-sm text-neutral-600">
+          <p className="text-sm text-muted">
             Строк: {rows.length}
             {withErrors > 0 && <span className="text-red-600"> · с ошибками: {withErrors} (нажмите, чтобы исправить)</span>}
           </p>
           <ul className="space-y-2">
             {rows.map((r, i) => (
-              <li key={r.row} className={`rounded-2xl bg-white p-3 shadow-sm ${r.errors.length ? "ring-2 ring-red-400" : ""}`}>
+              <li key={r.row} className={`card p-3 ${r.errors.length ? "ring-2 ring-red-400" : ""}`}>
                 <button type="button" className="w-full text-left" onClick={() => setEditing(i)}>
                   <span className="flex items-center justify-between gap-2">
-                    <span className="truncate font-medium">
-                      {[r.lastName, r.firstName, r.middleName].filter(Boolean).join(" ") || "—"}
-                    </span>
+                    <span className="truncate font-medium">{[r.lastName, r.firstName, r.middleName].filter(Boolean).join(" ") || "—"}</span>
                     <span className="shrink-0 font-bold tabular-nums">№ {r.number ?? "—"}</span>
                   </span>
-                  <span className="block text-xs text-neutral-500">
+                  <span className="block text-xs text-muted">
                     {r.team} · строка {r.row}
                     {r.birthDate ? ` · ${r.birthDate}` : ""}
                   </span>
@@ -115,22 +117,22 @@ export function RosterImport({ competitionId, onDone }: { competitionId: number;
                 </button>
                 {r.matches.length > 0 && (
                   <div className="mt-2 space-y-1">
-                    <p className="text-xs font-semibold text-amber-700">{tr("Это тот же игрок?")}</p>
+                    <p className="text-xs font-semibold text-[#8a5a00]">{tr("Это тот же игрок?")}</p>
                     {r.matches.map((m) => (
                       <button
                         key={m.playerId}
                         type="button"
                         onClick={() => update(i, { playerId: m.playerId })}
-                        className={`block min-h-11 w-full rounded-lg px-3 text-left text-sm ring-1 ${r.playerId === m.playerId ? "bg-green-50 ring-green-600" : "ring-neutral-300"}`}
+                        className={`block min-h-11 w-full rounded-lg px-3 text-left text-sm ring-1 ${r.playerId === m.playerId ? "bg-green-50 ring-green-600" : "ring-line"}`}
                       >
                         {m.name}
-                        <span className="text-xs text-neutral-500"> {[m.birthDate, m.lastTeam].filter(Boolean).join(" · ")}</span>
+                        <span className="text-xs text-muted"> {[m.birthDate, m.lastTeam].filter(Boolean).join(" · ")}</span>
                       </button>
                     ))}
                     <button
                       type="button"
                       onClick={() => update(i, { playerId: null })}
-                      className={`block min-h-11 w-full rounded-lg px-3 text-left text-sm ring-1 ${r.playerId === null ? "bg-neutral-100 ring-neutral-900" : "ring-neutral-300"}`}
+                      className={`block min-h-11 w-full rounded-lg px-3 text-left text-sm ring-1 ${r.playerId === null ? "bg-hair ring-brand" : "ring-line"}`}
                     >
                       {tr("Нет, это новый игрок")}
                     </button>
@@ -139,7 +141,7 @@ export function RosterImport({ competitionId, onDone }: { competitionId: number;
               </li>
             ))}
           </ul>
-          <div className="sticky bottom-0 -mx-4 flex gap-2 bg-neutral-100/95 px-4 py-3 pb-safe">
+          <div className="sticky bottom-0 -mx-4 flex gap-2 bg-page/95 px-4 py-3 pb-safe">
             <Button variant="secondary" className="flex-1" onClick={() => setRows(null)}>
               {tr("Отмена")}
             </Button>

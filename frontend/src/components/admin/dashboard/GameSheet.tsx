@@ -57,7 +57,11 @@ export function GameSheet({
   const withScore = status === "live" || status === "finished";
   const hadResult = game.score1 !== null && game.score2 !== null;
   const scoreChanged =
-    withScore && (score1 !== game.score1 || score2 !== game.score2 || (withPenalties ? pen1 : null) !== game.penalties1 || (withPenalties ? pen2 : null) !== game.penalties2);
+    withScore &&
+    (score1 !== game.score1 ||
+      score2 !== game.score2 ||
+      (withPenalties ? pen1 : null) !== game.penalties1 ||
+      (withPenalties ? pen2 : null) !== game.penalties2);
   const needsReason = hadResult && (scoreChanged || status === "forfeit");
 
   async function save() {
@@ -162,8 +166,8 @@ export function GameSheet({
                 />
                 {withPenalties && (
                   <>
-                    <Stepper label={`Пен. ${name1}`} value={pen1} max={30} onChange={setPen1} />
-                    <Stepper label={`Пен. ${name2}`} value={pen2} max={30} onChange={setPen2} />
+                    <Stepper label={`${tr("Пен.")} ${name1}`} value={pen1} max={30} onChange={setPen1} />
+                    <Stepper label={`${tr("Пен.")} ${name2}`} value={pen2} max={30} onChange={setPen2} />
                   </>
                 )}
               </>

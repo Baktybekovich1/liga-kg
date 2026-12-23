@@ -32,9 +32,15 @@ export function PhotoInput({
   }
 
   const input = (cap: boolean, text: string) => (
-    <label className="flex min-h-12 flex-1 cursor-pointer items-center justify-center rounded-xl bg-white text-sm font-semibold ring-1 ring-neutral-300">
+    <label className="flex min-h-12 flex-1 cursor-pointer items-center justify-center rounded-xl bg-card text-sm font-semibold ring-1 ring-line">
       {busy ? "Загрузка…" : text}
-      <input type="file" accept="image/*" {...(cap ? { capture: "environment" as const } : {})} className="hidden" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
+      <input
+        type="file"
+        accept="image/*"
+        {...(cap ? { capture: "environment" as const } : {})}
+        className="hidden"
+        onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])}
+      />
     </label>
   );
 
