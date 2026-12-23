@@ -6,6 +6,13 @@ export function formatDate(date: string | null, locale = "ru"): string | null {
   return d.toLocaleDateString(locale === "ky" ? "ky-KG" : "ru-RU", { day: "numeric", month: "short", weekday: "short" });
 }
 
+// "21 год", "23 года", "25 лет"; Kyrgyz has a single form
+export function formatAge(age: number, locale = "ru"): string {
+  if (locale === "ky") return `${age} жаш`;
+  const forms: Record<string, string> = { one: "год", few: "года", many: "лет" };
+  return `${age} ${forms[new Intl.PluralRules("ru").select(age)] ?? "лет"}`;
+}
+
 export function formatTime(time: string | null): string | null {
   if (!time) return null;
   // API returns full ISO datetime for TIME columns: keep HH:MM

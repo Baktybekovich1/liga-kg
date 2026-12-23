@@ -22,7 +22,7 @@ async function loadCompetition({ league, competition }: Params): Promise<Competi
 
 export async function generateMetadata(props: PageProps<"/[lang]/[league]/[competition]">): Promise<Metadata> {
   const competition = await loadCompetition(await props.params);
-  return { title: competition ? `${competition.name} — ${competition.league.name}` : undefined };
+  return { title: competition?.name };
 }
 
 export default async function CompetitionPage(props: PageProps<"/[lang]/[league]/[competition]">) {
@@ -40,7 +40,7 @@ export default async function CompetitionPage(props: PageProps<"/[lang]/[league]
     ...(hasTable ? [{ key: "table", label: t.table, href: `${base}?tab=table` }] : []),
     { key: "calendar", label: t.calendar, href: `${base}?tab=calendar` },
     ...(playoff ? [{ key: "bracket", label: t.bracket, href: `${base}?tab=bracket` }] : []),
-    ...(competition.regulation.trackGoals ? [{ key: "leaders", label: "Бомбардиры", href: `${base}?tab=leaders` }] : []),
+    ...(competition.regulation.trackGoals ? [{ key: "leaders", label: t.scorers, href: `${base}?tab=leaders` }] : []),
     { key: "rules", label: t.rules, href: `${base}?tab=rules` },
   ];
   const active = items.some((i) => i.key === tab) ? tab : items[0].key;
@@ -66,7 +66,7 @@ export default async function CompetitionPage(props: PageProps<"/[lang]/[league]
     content = <Bracket games={games} t={t} matchHref={(id) => `/${lang}/${league}/match/${id}`} />;
   } else if (active === "leaders") {
     const leaders = await apiGet<{ goals: never[]; assists: never[] }>(`/api/competitions/${competition.id}/leaders`);
-    content = <Leaders goals={leaders.goals} assists={leaders.assists} lang={lang} />;
+    content = <Leaders goals={leaders.goals} assists={leaders.assists} t={t} lang={lang} />;
   } else {
     content = <RegulationView competition={competition} t={t} lang={lang} />;
   }

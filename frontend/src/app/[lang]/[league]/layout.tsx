@@ -1,36 +1,35 @@
-import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { apiGetOrNull } from "@/lib/api-server";
 import { getDict, isLocale } from "@/lib/i18n";
-import { textOn } from "@/lib/format";
 import type { League } from "@/lib/types";
-import { Logo } from "@/components/ui/Logo";
+import { LeagueShell } from "@/components/public/LeagueShell";
 
-// Each league has its own colors: injected as CSS variables for the whole subtree
+async function loadLeague(slug: string) {
+  return apiGetOrNull<League>(`/api/leagues/${encodeURIComponent(slug)}`);
+}
+
+// League name in every title below; the league page itself uses the default
+export async function generateMetadata(props: LayoutProps<"/[lang]/[league]">): Promise<Metadata> {
+  const { lang, league: slug } = await props.params;
+  const league = await loadLeague(slug);
+  if (!league) return {};
+  const description = (lang === "ky" ? league.descriptionKy : null) ?? league.description;
+  return {
+    title: { default: league.name, template: `%s · ${league.name}` },
+    ...(description ? { description } : {}),
+  };
+}
+
 export default async function LeagueLayout(props: LayoutProps<"/[lang]/[league]">) {
   const { lang, league: slug } = await props.params;
   if (!isLocale(lang)) notFound();
-  const league = await apiGetOrNull<League>(`/api/leagues/${encodeURIComponent(slug)}`);
+  const league = await loadLeague(slug);
   if (!league) notFound();
-  const t = getDict(lang);
 
   return (
-    <div
-      style={{ "--brand": league.primaryColor, "--brand-contrast": textOn(league.primaryColor) } as React.CSSProperties}
-      className="min-h-screen"
-    >
-      <header className="bg-brand text-brand-contrast">
-        <div className="mx-auto flex max-w-xl items-center gap-3 px-4 py-3">
-          <Link href={`/${lang}/${league.slug}`} className="flex min-w-0 flex-1 items-center gap-3">
-            <Logo src={league.logoUrl} name={league.name} size={36} />
-            <span className="truncate text-lg font-bold">{league.name}</span>
-          </Link>
-          <Link href={`/${lang}`} className="shrink-0 rounded-lg bg-black/15 px-3 py-2 text-xs font-medium">
-            {t.allLeagues}
-          </Link>
-        </div>
-      </header>
-      <div className="mx-auto max-w-xl">{props.children}</div>
-    </div>
+    <LeagueShell league={league} lang={lang} t={getDict(lang)}>
+      {props.children}
+    </LeagueShell>
   );
 }

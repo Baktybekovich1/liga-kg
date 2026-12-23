@@ -10,7 +10,7 @@ export function StandingsTable({ stage, t }: { stage: StageStandings; t: Dict })
         <section key={group.groupId} className="overflow-hidden rounded-2xl bg-white shadow-sm">
           {stage.groups.length > 1 && <h3 className="px-4 pt-3 text-sm font-semibold text-neutral-500">{group.name}</h3>}
           <div className="scroll-x">
-            <table className="w-full min-w-[340px] text-sm">
+            <table className="w-full min-w-[320px] text-sm">
               <thead className="text-xs text-neutral-500">
                 <tr>
                   <th className="sticky left-0 bg-white py-2 pl-3 text-left font-medium">{t.team}</th>
@@ -38,9 +38,10 @@ export function StandingsTable({ stage, t }: { stage: StageStandings; t: Dict })
                         <Logo src={row.logoUrl} name={row.teamName} size={22} />
                         <span className="max-w-[7rem] truncate font-medium sm:max-w-[12rem]">{row.teamName}</span>
                         {row.live && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-1.5 text-[10px] font-semibold text-red-600" title={t.live}>
+                          <span className="inline-flex items-center gap-1 rounded-full bg-red-50 p-1 text-[10px] font-semibold text-red-600 sm:px-1.5 sm:py-0" title={t.live}>
                             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-600" />
-                            LIVE
+                            {/* Dot only on phones: the label pushed the points column off a 360px screen */}
+                            <span className="hidden sm:inline">LIVE</span>
                           </span>
                         )}
                       </div>

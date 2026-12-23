@@ -72,7 +72,7 @@ export default async function MatchPage(props: PageProps<"/[lang]/[league]/match
             ) : (
               <div className="text-2xl font-bold">{formatTime(game.time) ?? "—"}</div>
             )}
-            {game.penalties1 !== null && game.penalties2 !== null && <div className="text-xs text-neutral-500">пен. {game.penalties1}:{game.penalties2}</div>}
+            {game.penalties1 !== null && game.penalties2 !== null && <div className="text-xs text-neutral-500">{t.penaltiesShort} {game.penalties1}:{game.penalties2}</div>}
             <div className="text-xs font-semibold uppercase text-neutral-500">{game.status === "live" ? "LIVE" : t.status[game.status]}</div>
           </div>
         </div>
@@ -87,7 +87,7 @@ export default async function MatchPage(props: PageProps<"/[lang]/[league]/match
               <>
                 {" · "}
                 <a href={mapUrl} target="_blank" rel="noopener" className="underline">
-                  на карте
+                  {t.onMap}
                 </a>
               </>
             )}
@@ -118,14 +118,14 @@ export default async function MatchPage(props: PageProps<"/[lang]/[league]/match
         </section>
       )}
 
-      <GalleryPreview photos={photos} allHref={`/${lang}/${league}/match/${game.id}/photos`} />
+      <GalleryPreview photos={photos} t={t} allHref={`/${lang}/${league}/match/${game.id}/photos`} />
 
       {yt ? (
         <div className="aspect-video overflow-hidden rounded-2xl bg-black">
           <iframe
             className="h-full w-full"
             src={`https://www.youtube-nocookie.com/embed/${yt}`}
-            title="Видео матча"
+            title={t.matchVideo}
             loading="lazy"
             allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"
             allowFullScreen
@@ -134,7 +134,7 @@ export default async function MatchPage(props: PageProps<"/[lang]/[league]/match
       ) : (
         game.videoUrl && (
           <a href={game.videoUrl} target="_blank" rel="noopener" className="block min-h-12 rounded-xl bg-white py-3 text-center font-semibold shadow-sm">
-            Смотреть видео / трансляцию
+            {t.watchVideo}
           </a>
         )
       )}
@@ -144,7 +144,7 @@ export default async function MatchPage(props: PageProps<"/[lang]/[league]/match
         (team) =>
           team && (
             <section key={team.id} className="overflow-hidden rounded-2xl bg-white shadow-sm">
-              <h2 className="border-b border-neutral-100 px-4 py-2 text-sm font-semibold">{team.name}: последние матчи</h2>
+              <h2 className="border-b border-neutral-100 px-4 py-2 text-sm font-semibold">{team.name}: {t.recentGames}</h2>
               <ul className="divide-y divide-neutral-100">
                 {allGames
                   .filter((g) => g.id !== game.id && (g.team1?.id === team.id || g.team2?.id === team.id))
@@ -159,10 +159,10 @@ export default async function MatchPage(props: PageProps<"/[lang]/[league]/match
               </ul>
               {(suspensions ?? []).filter((s) => s.teamId === team.id).length > 0 && (
                 <p className="border-t border-neutral-100 px-4 py-2 text-xs text-red-700">
-                  Не сыграют:{" "}
+                  {t.willMiss}:{" "}
                   {(suspensions ?? [])
                     .filter((s) => s.teamId === team.id)
-                    .map((s) => s.playerName ?? "вся команда (дисквалификация)")
+                    .map((s) => s.playerName ?? t.wholeTeam)
                     .join(", ")}
                 </p>
               )}

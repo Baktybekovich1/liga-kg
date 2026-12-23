@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { apiGetOrNull } from "@/lib/api-server";
+import { getDict } from "@/lib/i18n";
 import type { NewsPost } from "@/lib/types";
 
 async function load(id: string) {
@@ -15,6 +16,7 @@ export async function generateMetadata(props: PageProps<"/[lang]/[league]/news/[
 
 export default async function NewsPage(props: PageProps<"/[lang]/[league]/news/[id]">) {
   const { lang, league, id } = await props.params;
+  const t = getDict(lang);
   const post = await load(id);
   if (!post) notFound();
   const title = (lang === "ky" ? post.titleKy : null) ?? post.title;
@@ -23,7 +25,7 @@ export default async function NewsPage(props: PageProps<"/[lang]/[league]/news/[
   return (
     <main className="space-y-3 px-3 pb-safe pt-4">
       <Link href={`/${lang}/${league}`} className="text-sm text-neutral-500">
-        ← Новости
+        ← {t.news}
       </Link>
       <article className="overflow-hidden rounded-2xl bg-white shadow-sm">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -34,7 +36,7 @@ export default async function NewsPage(props: PageProps<"/[lang]/[league]/news/[
           {body && <p className="whitespace-pre-line text-sm leading-relaxed">{body}</p>}
           {post.game && (
             <Link href={`/${lang}/${league}/match/${post.game.split("/").pop()}`} className="inline-block text-sm underline">
-              Страница матча
+              {t.matchPage}
             </Link>
           )}
         </div>
