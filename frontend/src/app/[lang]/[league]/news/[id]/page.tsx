@@ -23,16 +23,16 @@ export default async function NewsPage(props: PageProps<"/[lang]/[league]/news/[
   const body = (lang === "ky" ? post.bodyKy : null) ?? post.body;
 
   return (
-    <main className="space-y-3 px-3 pb-safe pt-4">
-      <Link href={`/${lang}/${league}`} className="text-sm text-neutral-500">
+    <main className="mx-auto max-w-3xl space-y-3 px-3 pb-safe pt-4">
+      <Link href={`/${lang}/${league}`} className="text-sm text-muted">
         ← {t.news}
       </Link>
-      <article className="overflow-hidden rounded-2xl bg-white shadow-sm">
+      <article className="card">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {post.imageUrl && <img src={post.imageUrl} alt="" className="aspect-video w-full object-cover" loading="lazy" />}
         <div className="space-y-2 p-4">
-          <p className="text-xs text-neutral-500">{new Date(post.publishedAt).toLocaleDateString("ru-RU")}</p>
-          <h1 className="text-xl font-bold leading-tight">{title}</h1>
+          <p className="text-xs text-muted">{new Date(post.publishedAt).toLocaleDateString("ru-RU")}</p>
+          <h1 className="font-display text-xl font-bold leading-tight">{title}</h1>
           {body && <p className="whitespace-pre-line text-sm leading-relaxed">{body}</p>}
           {post.game && (
             <Link href={`/${lang}/${league}/match/${post.game.split("/").pop()}`} className="inline-block text-sm underline">

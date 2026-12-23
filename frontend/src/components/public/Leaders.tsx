@@ -1,34 +1,55 @@
 import Link from "next/link";
 import type { Dict } from "@/lib/i18n";
+import { Logo } from "@/components/ui/Logo";
+import { CardTitle } from "./CardTitle";
 
-type Leader = { playerId: number; name: string; team: string; count: number };
+export type Leader = { playerId: number; name: string; teamId: number; team: string; count: number };
+export type KitColors = Record<number, string>;
 
-export function Leaders({ goals, assists, t, lang }: { goals: Leader[]; assists: Leader[]; t: Dict; lang: string }) {
-  const block = (title: string, rows: Leader[]) =>
-    rows.length > 0 && (
-      <section className="overflow-hidden rounded-2xl bg-white shadow-sm">
-        <h3 className="border-b border-neutral-100 px-4 py-2 text-sm font-semibold">{title}</h3>
-        <ol className="divide-y divide-neutral-100">
-          {rows.map((r, i) => (
-            <li key={`${r.playerId}-${r.team}`}>
-              <Link href={`/${lang}/p/${r.playerId}`} className="flex min-h-12 items-center gap-3 px-4">
-                <span className="w-5 text-center text-xs text-neutral-500">{i + 1}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">{r.name}</span>
-                  <span className="block truncate text-xs text-neutral-500">{r.team}</span>
-                </span>
-                <span className="text-lg font-bold tabular-nums">{r.count}</span>
-              </Link>
-            </li>
-          ))}
-        </ol>
-      </section>
-    );
-  if (goals.length === 0 && assists.length === 0) return <p className="p-6 text-center text-sm text-neutral-500">{t.noStats}</p>;
+export function LeadersCard({
+  title,
+  rows,
+  colors,
+  lang,
+  href,
+  link,
+}: {
+  title: string;
+  rows: Leader[];
+  colors: KitColors;
+  lang: string;
+  href?: string;
+  link?: string;
+}) {
+  if (rows.length === 0) return null;
+  return (
+    <section className="card">
+      <CardTitle title={title} href={href} link={link} />
+      <ol>
+        {rows.map((r, i) => (
+          <li key={`${r.playerId}-${r.teamId}`} className="border-t border-hair">
+            <Link href={`/${lang}/p/${r.playerId}`} className="flex min-h-14 items-center gap-3 px-4 active:bg-hair">
+              <span className="w-5 text-center text-xs text-muted">{i + 1}</span>
+              <Logo src={null} name={r.team} size={28} color={colors[r.teamId]} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium">{r.name}</span>
+                <span className="block truncate text-xs text-muted">{r.team}</span>
+              </span>
+              <span className="font-display text-xl font-bold tabular-nums text-brand-ink">{r.count}</span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+export function Leaders({ goals, assists, colors, t, lang }: { goals: Leader[]; assists: Leader[]; colors: KitColors; t: Dict; lang: string }) {
+  if (goals.length === 0 && assists.length === 0) return <p className="card p-6 text-center text-sm text-muted">{t.noStats}</p>;
   return (
     <div className="space-y-4">
-      {block(t.scorers, goals)}
-      {block(t.assistants, assists)}
+      <LeadersCard title={t.scorers} rows={goals} colors={colors} lang={lang} />
+      <LeadersCard title={t.assistants} rows={assists} colors={colors} lang={lang} />
     </div>
   );
 }

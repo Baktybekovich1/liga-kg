@@ -21,21 +21,21 @@ export function RegulationView({ competition, t, lang }: { competition: Competit
 
   return (
     <div className="space-y-4">
-      <dl className="divide-y divide-neutral-100 rounded-2xl bg-white shadow-sm">
+      <dl className="divide-y divide-hair card">
         {items.map(([label, value]) => (
           <div key={label} className="px-4 py-3">
-            <dt className="text-xs text-neutral-500">{label}</dt>
+            <dt className="text-xs text-muted">{label}</dt>
             <dd className="text-sm font-medium">{value}</dd>
           </div>
         ))}
         {competition.stages.map((s) => (
           <div key={s.id} className="px-4 py-3">
-            <dt className="text-xs text-neutral-500">{t.stageType[s.type]}</dt>
+            <dt className="text-xs text-muted">{t.stageType[s.type]}</dt>
             <dd className="text-sm font-medium">{s.name}</dd>
           </div>
         ))}
       </dl>
-      {text && <article className="whitespace-pre-line rounded-2xl bg-white p-4 text-sm leading-relaxed shadow-sm">{text}</article>}
+      {text && <article className="whitespace-pre-line card p-4 text-sm leading-relaxed">{text}</article>}
     </div>
   );
 }

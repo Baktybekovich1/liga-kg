@@ -11,8 +11,8 @@ export default async function MatchPhotosPage(props: PageProps<"/[lang]/[league]
   if (!game) notFound();
   const photos = await apiGet<GalleryPhoto[]>(`/api/gallery_photos?game=${game.id}&itemsPerPage=500`);
   return (
-    <main className="space-y-3 px-1 pb-safe pt-4">
-      <Link href={`/${lang}/${league}/match/${game.id}`} className="px-2 text-sm text-neutral-500">
+    <main className="mx-auto max-w-6xl space-y-3 px-1 pb-safe pt-4">
+      <Link href={`/${lang}/${league}/match/${game.id}`} className="px-2 text-sm text-muted">
         ← {matchTitle(game)}
       </Link>
       <GalleryGrid photos={photos} />

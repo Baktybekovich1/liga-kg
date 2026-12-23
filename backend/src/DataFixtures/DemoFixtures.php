@@ -58,7 +58,7 @@ final class DemoFixtures extends Fixture
             $manager->persist((new CompetitionTemplate())->setName($t['name'])->setDescription($t['description'])->setStages($t['stages']));
         }
 
-        $league = (new League())->setSlug('kemin')->setName('Кемин-лига')->setPrimaryColor('#1f7a3a')
+        $league = (new League())->setSlug('kemin')->setName('Кемин-лига')->setPrimaryColor('#a01922')
             ->setDescription('Любительская лига Кеминского района: мини-футбол и зал.')
             ->setStatus(LeagueStatus::Published);
         $manager->persist($league);

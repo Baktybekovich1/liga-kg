@@ -16,7 +16,7 @@ export function GalleryPreview({ photos, t, allHref, limit = 4 }: { photos: Gall
         ))}
       </div>
       {photos.length > limit && (
-        <Link href={allHref} className="block min-h-12 rounded-xl bg-white py-3 text-center text-sm font-semibold shadow-sm">
+        <Link href={allHref} className="block min-h-12 card py-3 text-center text-sm font-semibold">
           {t.allPhotos} ({photos.length})
         </Link>
       )}
@@ -26,7 +26,7 @@ export function GalleryPreview({ photos, t, allHref, limit = 4 }: { photos: Gall
 
 export function GalleryGrid({ photos }: { photos: GalleryPhoto[] }) {
   return (
-    <div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
+    <div className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-5">
       {photos.map((p) => (
         <a key={p.id} href={p.url} target="_blank" rel="noopener">
           <img src={p.url} alt={p.caption ?? ""} loading="lazy" className="aspect-square w-full object-cover" />

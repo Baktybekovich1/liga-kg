@@ -6,6 +6,7 @@ import { apiGetOrNull } from "@/lib/api-server";
 import { formatAge } from "@/lib/format";
 import { getDict, isLocale } from "@/lib/i18n";
 import type { League } from "@/lib/types";
+import { CardTitle } from "@/components/public/CardTitle";
 import { LeagueShell } from "@/components/public/LeagueShell";
 import { Logo } from "@/components/ui/Logo";
 
@@ -46,19 +47,19 @@ export default async function PlayerPage(props: PageProps<"/[lang]/p/[id]">) {
 
   return (
     <LeagueShell league={league} lang={lang} t={t}>
-      <main className="space-y-4 px-3 pb-safe pt-4">
+      <main className="mx-auto max-w-3xl space-y-4 px-3 pb-safe pt-4 lg:pt-6">
         {from && (
-          <Link href={`/${lang}/${from.leagueSlug}/${from.competitionSlug}`} className="-my-2 inline-flex min-h-10 items-center text-sm text-neutral-500">
+          <Link href={`/${lang}/${from.leagueSlug}/${from.competitionSlug}`} className="-mb-1 -mt-2 flex min-h-10 w-fit items-center text-sm text-muted">
             ← {from.competition}
           </Link>
         )}
-        <section className="flex items-center gap-4 rounded-2xl bg-white p-4 shadow-sm">
+        <section className="flex items-center gap-4 card p-4">
           <Logo src={p.photoUrl} name={p.name} size={72} />
           <div className="min-w-0">
-            <h1 className="text-xl font-bold leading-tight">{p.name}</h1>
-            <p className="text-sm text-neutral-600">{[p.currentTeam, p.currentNumber !== null ? `№ ${p.currentNumber}` : null].filter(Boolean).join(" · ")}</p>
+            <h1 className="font-display text-xl font-bold leading-tight">{p.name}</h1>
+            <p className="text-sm text-muted">{[p.currentTeam, p.currentNumber !== null ? `№ ${p.currentNumber}` : null].filter(Boolean).join(" · ")}</p>
             {p.birthDate && (
-              <p className="text-xs text-neutral-500">
+              <p className="text-xs text-muted">
                 {new Date(p.birthDate).toLocaleDateString("ru-RU")}{p.age !== null && ` · ${formatAge(p.age, lang)}`}
               </p>
             )}
@@ -66,23 +67,23 @@ export default async function PlayerPage(props: PageProps<"/[lang]/p/[id]">) {
         </section>
 
         {p.awards.length > 0 && (
-          <section className="rounded-2xl bg-white p-4 shadow-sm">
-            <h2 className="mb-2 font-semibold">{t.awards}</h2>
+          <section className="card p-4">
+            <h2 className="mb-2 font-display font-bold">{t.awards}</h2>
             <ul className="space-y-1 text-sm">
               {p.awards.map((a, i) => (
                 <li key={i}>
-                  🏆 {a.name} <span className="text-neutral-500">· {[a.competition, a.season].filter(Boolean).join(" ")}</span>
+                  🏆 {a.name} <span className="text-muted">· {[a.competition, a.season].filter(Boolean).join(" ")}</span>
                 </li>
               ))}
             </ul>
           </section>
         )}
 
-        <section className="overflow-hidden rounded-2xl bg-white shadow-sm">
-          <h2 className="border-b border-neutral-100 px-4 py-2 font-semibold">{t.byCompetition}</h2>
+        <section className="card">
+          <CardTitle title={t.byCompetition} />
           <div className="scroll-x">
-            <table className="w-full min-w-[360px] text-sm">
-              <thead className="text-xs text-neutral-500">
+            <table className="w-full min-w-[320px] text-sm">
+              <thead className="text-xs text-muted">
                 <tr>
                   <th className="py-2 pl-4 text-left font-medium">{t.competition}</th>
                   <th className="px-1.5 font-medium">{t.played}</th>
@@ -94,12 +95,12 @@ export default async function PlayerPage(props: PageProps<"/[lang]/p/[id]">) {
               </thead>
               <tbody>
                 {p.competitions.map((c) => (
-                  <tr key={c.competitionId} className="border-t border-neutral-100">
+                  <tr key={c.competitionId} className="border-t border-hair">
                     <td className="py-2 pl-4">
                       <Link href={`/${lang}/${c.leagueSlug}/${c.competitionSlug}`} className="block font-medium">
                         {c.competition}
                       </Link>
-                      <span className="text-xs text-neutral-500">
+                      <span className="text-xs text-muted">
                         {c.team} · {c.league}
                       </span>
                     </td>
@@ -115,16 +116,16 @@ export default async function PlayerPage(props: PageProps<"/[lang]/p/[id]">) {
           </div>
         </section>
 
-        <section className="rounded-2xl bg-white p-4 shadow-sm">
-          <h2 className="mb-2 font-semibold">{t.teams}</h2>
+        <section className="card p-4">
+          <h2 className="mb-2 font-display font-bold">{t.teams}</h2>
           <ul className="space-y-2 text-sm">
             {p.teams.map((team) => (
               <li key={team.team} className="flex justify-between gap-2">
                 <span>
                   <span className="font-medium">{team.team}</span>
-                  <span className="block text-xs text-neutral-500">{team.seasons.join(", ")}</span>
+                  <span className="block text-xs text-muted">{team.seasons.join(", ")}</span>
                 </span>
-                <span className="shrink-0 text-neutral-600">
+                <span className="shrink-0 text-muted">
                   {t.gamesCount}: {team.games} · {t.goalsCount}: {team.goals}
                 </span>
               </li>

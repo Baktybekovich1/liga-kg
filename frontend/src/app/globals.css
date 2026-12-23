@@ -4,17 +4,51 @@
 :root {
   --brand: #1f7a3a;
   --brand-contrast: #ffffff;
+  /* Brand color dark enough for text on a light card */
+  --brand-ink: #1f7a3a;
 }
 
 @theme inline {
   --color-brand: var(--brand);
   --color-brand-contrast: var(--brand-contrast);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-deep: color-mix(in srgb, var(--brand-ink) 62%, black);
+  /* Public site palette: same for every league, only the brand color changes */
+  --color-accent: #f4c04a;
+  --color-accent-ink: #4a1a0c;
+  --color-page: #fbf1dc;
+  --color-card: #fffaf0;
+  --color-line: #ecd9b4;
+  --color-hair: #f1e3c6;
+  --color-ink: #33130f;
+  --color-muted: #7c5c4b;
+  --font-display: var(--font-rubik), system-ui, sans-serif;
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
 body {
   font-family: var(--font-sans);
   -webkit-tap-highlight-color: transparent;
+}
+
+@layer components {
+  .card {
+    overflow: hidden;
+    border: 1px solid var(--color-line);
+    border-radius: 1rem;
+    background: var(--color-card);
+  }
+}
+
+/* Heartbeat line with footballs: static drawing, one 900px tile */
+.pulse {
+  height: 64px;
+  background: url("/pulse.svg") center / 900px 60px repeat-x;
+}
+.pulse-live {
+  height: 48px;
+  background: url("/pulse.svg") center / 720px 48px repeat-x;
+  mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
 }
 
 /* Horizontal scroll for wide tables on phones without a visible scrollbar */

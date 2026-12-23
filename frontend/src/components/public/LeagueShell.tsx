@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { textOn } from "@/lib/format";
+import { brandInk, textOn } from "@/lib/format";
 import type { Dict } from "@/lib/i18n";
 import type { LeagueRef } from "@/lib/types";
 import { Logo } from "@/components/ui/Logo";
@@ -11,17 +11,17 @@ import { LangSwitch } from "./LangSwitch";
  */
 export function LeagueShell({ league, lang, t, children }: { league: LeagueRef | null; lang: string; t: Dict; children: React.ReactNode }) {
   const brand = league
-    ? ({ "--brand": league.primaryColor, "--brand-contrast": textOn(league.primaryColor) } as React.CSSProperties)
+    ? ({ "--brand": league.primaryColor, "--brand-contrast": textOn(league.primaryColor), "--brand-ink": brandInk(league.primaryColor) } as React.CSSProperties)
     : undefined;
 
   return (
-    <div style={brand} className="min-h-screen">
-      <header className="bg-brand text-brand-contrast">
-        <div className="mx-auto flex max-w-xl items-center gap-2 px-4 py-3">
+    <div style={brand} className="min-h-screen bg-page text-ink">
+      <header className="border-b-4 border-accent bg-brand text-brand-contrast">
+        <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3">
           {league ? (
             <Link href={`/${lang}/${league.slug}`} className="flex min-h-10 min-w-0 flex-1 items-center gap-3">
-              <Logo src={league.logoUrl} name={league.name} size={36} />
-              <span className="truncate text-lg font-bold">{league.name}</span>
+              <Logo src={league.logoUrl} name={league.name} size={38} color="#f4c04a" />
+              <span className="truncate font-display text-lg font-bold">{league.name}</span>
             </Link>
           ) : (
             <span className="flex-1" />
@@ -33,8 +33,11 @@ export function LeagueShell({ league, lang, t, children }: { league: LeagueRef |
           </Link>
           <LangSwitch lang={lang} />
         </div>
+        <div className="bg-brand-deep">
+          <div className="pulse" aria-hidden />
+        </div>
       </header>
-      <div className="mx-auto max-w-xl">{children}</div>
+      {children}
     </div>
   );
 }

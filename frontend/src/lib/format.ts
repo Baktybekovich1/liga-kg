@@ -33,6 +33,11 @@ export function textOn(hex: string): string {
   return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? "#111111" : "#ffffff";
 }
 
+// League color used as text on a light card: light colors are darkened
+export function brandInk(hex: string): string {
+  return textOn(hex) === "#ffffff" ? hex : `color-mix(in srgb, ${hex} 45%, black)`;
+}
+
 export function youtubeId(url: string | null): string | null {
   if (!url) return null;
   const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|live\/|embed\/|shorts\/))([\w-]{11})/);

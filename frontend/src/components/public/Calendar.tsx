@@ -1,38 +1,42 @@
+import Link from "next/link";
 import type { Dict } from "@/lib/i18n";
 import type { Game } from "@/lib/types";
-import { formatDate, roundLabel } from "@/lib/format";
-import Link from "next/link";
-import { GameRow } from "./GameRow";
+import { roundLabel } from "@/lib/format";
+import { currentRound, groupByRound } from "@/lib/schedule";
+import { ScrollNav } from "@/components/ui/ScrollNav";
+import { RoundCard } from "./RoundCard";
 
-// Games grouped by round; a postponed game stays in its round ("game in reserve")
-export function Calendar({ games, t, lang, matchHref }: { games: Game[]; t: Dict; lang: string; matchHref: (id: number) => string }) {
-  const rounds = new Map<number, { label: string; games: Game[] }>();
-  for (const g of games) {
-    const key = g.round.id;
-    if (!rounds.has(key)) rounds.set(key, { label: roundLabel(g.round, t.round), games: [] });
-    rounds.get(key)!.games.push(g);
+type Props = { games: Game[]; t: Dict; lang: string; base: string; selected?: string; matchHref: (id: number) => string };
+
+// One round at a time, the current one by default; a postponed game stays in its round ("game in reserve")
+export function Calendar({ games, t, lang, base, selected, matchHref }: Props) {
+  const rounds = groupByRound(games);
+  if (rounds.length === 0) {
+    return <p className="card p-6 text-center text-sm text-muted">{t.noGames}</p>;
   }
-  if (rounds.size === 0) {
-    return <p className="rounded-2xl bg-white p-6 text-center text-sm text-neutral-500 shadow-sm">{t.noGames}</p>;
-  }
+  const active = selected === "all" ? null : (rounds.find((r) => String(r.id) === selected) ?? currentRound(rounds) ?? rounds[0]);
+  const chips = [{ key: "all", label: t.allRounds }, ...rounds.map((r) => ({ key: String(r.id), label: roundLabel(r.round, t.round) }))];
+  const activeKey = active ? String(active.id) : "all";
+
   return (
     <div className="space-y-4">
-      {[...rounds.entries()].map(([id, round]) => (
-        <section key={id} className="overflow-hidden rounded-2xl bg-white shadow-sm">
-          <h3 className="border-b border-neutral-100 px-4 py-2 text-sm font-semibold">{round.label}</h3>
-          <ul className="divide-y divide-neutral-100">
-            {round.games.map((g) => (
-              <li key={g.id}>
-                <div className="px-4 pt-2 text-[11px] text-neutral-500">
-                  {[formatDate(g.date, lang) ?? t.tba, g.effectiveVenue?.name].filter(Boolean).join(" · ")}
-                </div>
-                <Link href={matchHref(g.id)} className="block active:bg-neutral-50">
-                  <GameRow game={g} t={t} />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+      <ScrollNav active={activeKey} label={t.calendar} className="-mx-3 flex gap-2 px-3">
+        {chips.map((c) => (
+          <Link
+            key={c.key}
+            href={`${base}?tab=calendar&round=${c.key}`}
+            scroll={false}
+            aria-current={c.key === activeKey ? "true" : undefined}
+            className={`flex min-h-10 shrink-0 items-center rounded-full border px-4 text-sm font-medium ${
+              c.key === activeKey ? "border-brand bg-brand text-brand-contrast" : "border-line bg-card text-muted"
+            }`}
+          >
+            {c.label}
+          </Link>
+        ))}
+      </ScrollNav>
+      {(active ? [active] : rounds).map((r) => (
+        <RoundCard key={r.id} title={roundLabel(r.round, t.round)} games={r.games} t={t} lang={lang} matchHref={matchHref} />
       ))}
     </div>
   );
