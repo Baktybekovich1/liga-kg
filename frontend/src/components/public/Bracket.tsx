@@ -11,6 +11,9 @@ export function Bracket({ games, t, matchHref }: { games: Game[]; t: Dict; match
     if (!rounds.has(g.round.id)) rounds.set(g.round.id, { label: roundLabel(g.round, t.round), number: g.round.number, games: [] });
     rounds.get(g.round.id)!.games.push(g);
   }
+  if (rounds.size === 0) {
+    return <p className="rounded-2xl bg-white p-6 text-center text-sm text-neutral-500 shadow-sm">{t.bracketEmpty}</p>;
+  }
   const ordered = [...rounds.values()].sort((a, b) => a.number - b.number);
   return (
     <div className="space-y-4">
@@ -23,7 +26,7 @@ export function Bracket({ games, t, matchHref }: { games: Game[]; t: Dict; match
               .map((g) => (
                 <li key={g.id}>
                   {round.games.length > 1 && g.bracketSlot === 1 && round.label === "Финал" && (
-                    <div className="px-4 pt-2 text-[11px] text-neutral-500">За 3-е место</div>
+                    <div className="px-4 pt-2 text-[11px] text-neutral-500">{t.thirdPlace}</div>
                   )}
                   <Link href={matchHref(g.id)} className="block active:bg-neutral-50">
                   <GameRow game={g} t={t} />

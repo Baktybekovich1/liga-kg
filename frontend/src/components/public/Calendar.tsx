@@ -13,7 +13,7 @@ export function Calendar({ games, t, lang, matchHref }: { games: Game[]; t: Dict
     rounds.get(key)!.games.push(g);
   }
   if (rounds.size === 0) {
-    return <p className="p-6 text-center text-sm text-neutral-500">—</p>;
+    return <p className="rounded-2xl bg-white p-6 text-center text-sm text-neutral-500 shadow-sm">{t.noGames}</p>;
   }
   return (
     <div className="space-y-4">

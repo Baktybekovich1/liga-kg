@@ -1,8 +1,9 @@
 import Link from "next/link";
+import type { Dict } from "@/lib/i18n";
 
 type Leader = { playerId: number; name: string; team: string; count: number };
 
-export function Leaders({ goals, assists, lang }: { goals: Leader[]; assists: Leader[]; lang: string }) {
+export function Leaders({ goals, assists, t, lang }: { goals: Leader[]; assists: Leader[]; t: Dict; lang: string }) {
   const block = (title: string, rows: Leader[]) =>
     rows.length > 0 && (
       <section className="overflow-hidden rounded-2xl bg-white shadow-sm">
@@ -23,11 +24,11 @@ export function Leaders({ goals, assists, lang }: { goals: Leader[]; assists: Le
         </ol>
       </section>
     );
-  if (goals.length === 0 && assists.length === 0) return <p className="p-6 text-center text-sm text-neutral-500">Статистика появится после первых матчей</p>;
+  if (goals.length === 0 && assists.length === 0) return <p className="p-6 text-center text-sm text-neutral-500">{t.noStats}</p>;
   return (
     <div className="space-y-4">
-      {block("Бомбардиры", goals)}
-      {block("Ассистенты", assists)}
+      {block(t.scorers, goals)}
+      {block(t.assistants, assists)}
     </div>
   );
 }

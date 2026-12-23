@@ -27,7 +27,7 @@ export function GameRow({ game, t }: { game: Game; t: Dict }) {
         </div>
         {game.penalties1 !== null && game.penalties2 !== null && (
           <div className="text-[10px] text-neutral-500">
-            пен. {game.penalties1}:{game.penalties2}
+            {t.penaltiesShort} {game.penalties1}:{game.penalties2}
           </div>
         )}
         {game.status === "forfeit" && <div className="text-[10px] text-neutral-500">{t.status.forfeit}</div>}

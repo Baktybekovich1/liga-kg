@@ -44,7 +44,7 @@ export default async function LeaguePage(props: PageProps<"/[lang]/[league]">) {
           ))}
         </ul>
       )}
-      <NewsFeed posts={news.filter((n) => !n.hidden)} lang={lang} league={slug} />
+      <NewsFeed posts={news.filter((n) => !n.hidden)} t={t} lang={lang} league={slug} />
     </main>
   );
 }
