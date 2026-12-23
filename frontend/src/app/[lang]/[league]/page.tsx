@@ -37,7 +37,10 @@ export default async function LeaguePage(props: PageProps<"/[lang]/[league]">) {
   ]);
   const sorted = [...competitions].sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status]);
   const active = sorted.filter((c) => c.status === "active");
-  const main = active.find((c) => c.slug === picked) ?? active[0] ?? sorted.find((c) => c.status === "finished");
+  // Of several running competitions the one with a live game opens first
+  const liveStages = active.length > 1 && !picked ? (await apiGet<Game[]>("/api/games?status=live&itemsPerPage=100")).map((g) => g.stage) : [];
+  const withLive = active.find((c) => c.stages.some((s) => liveStages.includes(`/api/stages/${s.id}`)));
+  const main = active.find((c) => c.slug === picked) ?? withLive ?? active[0] ?? sorted.find((c) => c.status === "finished");
   const description = (lang === "ky" ? league.descriptionKy : null) ?? league.description;
 
   const data = main ? await loadCompetitionData(main) : null;

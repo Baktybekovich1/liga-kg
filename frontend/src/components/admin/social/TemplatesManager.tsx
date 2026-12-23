@@ -39,17 +39,17 @@ export function TemplatesManager() {
   return (
     <main className="space-y-3">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold">{tr("Шаблоны Instagram")}</h1>
-        <Button className="min-h-10 text-sm" onClick={() => setEdit({ type: "result", name: "", markup: "<div class=\"canvas {{ format }}\">\n</div>" })}>
+        <h1 className="font-display text-xl font-bold">{tr("Шаблоны Instagram")}</h1>
+        <Button className="min-h-10 text-sm" onClick={() => setEdit({ type: "result", name: "", markup: '<div class="canvas {{ format }}">\n</div>' })}>
           {tr("+ Шаблон")}
         </Button>
       </div>
-      <ul className="divide-y divide-neutral-100 rounded-2xl bg-white shadow-sm">
+      <ul className="divide-y divide-hair card">
         {(templates.data ?? []).map((t) => (
           <li key={t.id}>
             <button type="button" className="flex min-h-14 w-full flex-col justify-center px-4 text-left" onClick={() => setEdit(t)}>
               <span className="font-medium">{t.name}</span>
-              <span className="text-xs text-neutral-500">{tr(TYPES[t.type])}</span>
+              <span className="text-xs text-muted">{tr(TYPES[t.type])}</span>
             </button>
           </li>
         ))}
@@ -70,17 +70,32 @@ export function TemplatesManager() {
               </Select>
             </Field>
             <Field label={tr("Разметка")} hint={tr(HELP)}>
-              <textarea className="block min-h-48 w-full rounded-xl bg-white p-3 font-mono text-xs ring-1 ring-neutral-300" value={edit.markup ?? ""} onChange={(e) => setEdit({ ...edit, markup: e.target.value })} />
+              <textarea
+                className="block min-h-48 w-full rounded-xl bg-white p-3 font-mono text-xs ring-1 ring-line"
+                value={edit.markup ?? ""}
+                onChange={(e) => setEdit({ ...edit, markup: e.target.value })}
+              />
             </Field>
             <Field label={tr("CSS (необязательно)")}>
-              <textarea className="block min-h-24 w-full rounded-xl bg-white p-3 font-mono text-xs ring-1 ring-neutral-300" value={edit.css ?? ""} onChange={(e) => setEdit({ ...edit, css: e.target.value })} />
+              <textarea
+                className="block min-h-24 w-full rounded-xl bg-white p-3 font-mono text-xs ring-1 ring-line"
+                value={edit.css ?? ""}
+                onChange={(e) => setEdit({ ...edit, css: e.target.value })}
+              />
             </Field>
             <ErrorBox message={error} />
             <Button className="w-full" onClick={save}>
               {tr("Сохранить")}
             </Button>
             {edit.id && (
-              <Button variant="ghost" className="w-full text-red-600" onClick={() => confirm(tr("Удалить шаблон?")) && api(`/api/social_templates/${edit.id}`, { method: "DELETE" }).then(() => (setEdit(null), templates.reload()))}>
+              <Button
+                variant="ghost"
+                className="w-full text-red-600"
+                onClick={() =>
+                  confirm(tr("Удалить шаблон?")) &&
+                  api(`/api/social_templates/${edit.id}`, { method: "DELETE" }).then(() => (setEdit(null), templates.reload()))
+                }
+              >
                 {tr("Удалить")}
               </Button>
             )}

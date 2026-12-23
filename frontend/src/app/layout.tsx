@@ -16,14 +16,14 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#1f7a3a",
+  themeColor: "#a01922",
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const lang = (await headers()).get("x-locale") ?? "ru";
   return (
     <html lang={lang} className={`${rubik.variable} h-full antialiased`}>
-      <body className="min-h-full bg-neutral-100 text-neutral-900">{children}</body>
+      <body className="min-h-full bg-page text-ink">{children}</body>
     </html>
   );
 }

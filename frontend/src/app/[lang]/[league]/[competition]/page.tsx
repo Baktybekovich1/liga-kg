@@ -52,14 +52,16 @@ export default async function CompetitionPage(props: PageProps<"/[lang]/[league]
   const matchHref = (id: number) => `/${lang}/${league}/match/${id}`;
   const teamHref = (id: number) => `/${lang}/${league}/team/${id}`;
   const loadStandings = () => apiGet<{ stages: StageStandings[] }>(`/api/competitions/${competition.id}/standings`);
-  const loadGames = () => apiGet<Game[]>(`/api/games?stage.competition=${competition.id}&itemsPerPage=200`);
-  const colors = await loadKitColors(competition.id);
+  const [colors, games] = await Promise.all([loadKitColors(competition.id), apiGet<Game[]>(`/api/games?stage.competition=${competition.id}&itemsPerPage=200`)]);
+  const played = games.filter((g) => ["finished", "forfeit"].includes(g.status)).length;
 
   let content: React.ReactNode = null;
   // Second column on wide screens only: the current round next to the table, the table next to everything else
   let aside: React.ReactNode = null;
+  // The drawn bracket takes the whole width instead
+  let wide = false;
   if (active === "table") {
-    const [standings, games] = await Promise.all([loadStandings(), loadGames()]);
+    const standings = await loadStandings();
     const round = currentRound(groupByRound(games));
     content = (
       <div className="space-y-6">
@@ -83,12 +85,11 @@ export default async function CompetitionPage(props: PageProps<"/[lang]/[league]
       />
     );
   } else if (active === "calendar") {
-    content = (
-      <Calendar games={await loadGames()} t={t} lang={lang} base={base} selected={search.round ? String(search.round) : undefined} matchHref={matchHref} />
-    );
+    content = <Calendar games={games} t={t} lang={lang} base={base} selected={search.round ? String(search.round) : undefined} matchHref={matchHref} />;
   } else if (active === "bracket" && playoff) {
-    const games = await apiGet<Game[]>(`/api/games?stage=${playoff.id}&itemsPerPage=200`);
-    content = <Bracket games={games} t={t} matchHref={matchHref} />;
+    const stageGames = await apiGet<Game[]>(`/api/games?stage=${playoff.id}&itemsPerPage=200`);
+    wide = stageGames.length > 0;
+    content = <Bracket games={stageGames} t={t} lang={lang} matchHref={matchHref} />;
   } else if (active === "leaders") {
     const leaders = await apiGet<{ goals: Leader[]; assists: Leader[] }>(`/api/competitions/${competition.id}/leaders`);
     content = <Leaders goals={leaders.goals} assists={leaders.assists} colors={colors} t={t} lang={lang} />;
@@ -96,7 +97,7 @@ export default async function CompetitionPage(props: PageProps<"/[lang]/[league]
     content = <RegulationView competition={competition} t={t} lang={lang} />;
   }
 
-  if (active !== "table" && hasTable) {
+  if (active !== "table" && hasTable && !wide) {
     const stage = (await loadStandings()).stages.at(-1);
     aside = stage && (
       <StandingsTable
@@ -114,13 +115,28 @@ export default async function CompetitionPage(props: PageProps<"/[lang]/[league]
     <main className="pb-safe">
       <div className="bg-card">
         <div className="mx-auto max-w-6xl px-4 pb-1 pt-4">
-          <h1 className="font-display text-xl font-bold leading-tight">{competition.name}</h1>
-          <p className="text-xs text-muted">{[competition.division?.name, competition.seasonLabel].filter(Boolean).join(" · ")}</p>
+          <h1 className="font-display text-2xl font-bold leading-tight">{competition.name}</h1>
+          <p className="text-xs text-muted">
+            {[t.competitionStatus[competition.status], competition.division?.name, competition.seasonLabel].filter(Boolean).join(" · ")}
+          </p>
+          {games.length > 0 && (
+            <div className="mt-3 max-w-md pb-2">
+              <div className="flex justify-between text-xs">
+                <span className="text-muted">{t.playedOf}</span>
+                <span className="font-semibold tabular-nums">
+                  {played} / {games.length}
+                </span>
+              </div>
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-hair">
+                <div className="h-full rounded-full bg-accent" style={{ width: `${(played / games.length) * 100}%` }} />
+              </div>
+            </div>
+          )}
         </div>
       </div>
       <Tabs items={items} active={active} />
       {competition.status === "active" && competition.regulation.liveScore && <LiveRefresh topics={[`/competitions/${competition.id}`]} />}
-      <div className="mx-auto grid max-w-6xl gap-4 p-3 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:px-4 lg:pt-6">
+      <div className={`mx-auto grid max-w-6xl gap-4 p-3 lg:items-start lg:px-4 lg:pt-6 ${wide ? "" : "lg:grid-cols-[minmax(0,1fr)_400px]"}`}>
         <div className="min-w-0">{content}</div>
         {aside && <aside className="hidden lg:block">{aside}</aside>}
       </div>

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTr } from "@/lib/admin-i18n";
 import { offlineQueue } from "@/lib/offline-queue";
 import { textOn } from "@/lib/format";
+import { Logo } from "@/components/ui/Logo";
 import { Button, ErrorBox, TextInput } from "@/components/ui/controls";
 import type { Protocol, ProtocolEvent, ProtocolPlayer, ProtocolTeam } from "./types";
 
@@ -18,7 +19,7 @@ const TYPE_LABEL: Record<string, string> = { goal: "Гол", yellow: "Жёлта
 function uuid(): string {
   return typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
-    : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) => (Number(c) ^ (Math.random() * 16) >> (Number(c) / 4)).toString(16));
+    : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) => (Number(c) ^ ((Math.random() * 16) >> (Number(c) / 4))).toString(16));
 }
 
 /**
@@ -122,7 +123,10 @@ export function ProtocolApp({ apiBase, admin = false }: { apiBase: string; admin
     let cancelled = false;
     (async () => {
       if (!admin) {
-        const [cached, queued] = await Promise.all([offlineQueue.loadSnapshot<Protocol>(scope).catch(() => undefined), offlineQueue.all(scope).catch(() => [])]);
+        const [cached, queued] = await Promise.all([
+          offlineQueue.loadSnapshot<Protocol>(scope).catch(() => undefined),
+          offlineQueue.all(scope).catch(() => []),
+        ]);
         if (cancelled) return;
         if (cached) setData(cached);
         setPending(queued.map((q) => q.op));
@@ -159,7 +163,7 @@ export function ProtocolApp({ apiBase, admin = false }: { apiBase: string; admin
   }, [admin, flush]);
 
   if (!data) {
-    return <main className="flex min-h-screen items-center justify-center p-6 text-center">{error ? <ErrorBox message={error} /> : "Загрузка…"}</main>;
+    return <main className="flex min-h-screen items-center justify-center p-6 text-center">{error ? <ErrorBox message={error} /> : tr("Загрузка…")}</main>;
   }
 
   const view = applyPending(data, pending);
@@ -183,17 +187,25 @@ export function ProtocolApp({ apiBase, admin = false }: { apiBase: string; admin
 
   // ---------- Lineup before kick-off ----------
   if (screen === "lineup") {
-    return <Lineup data={data} busy={busy} error={error} onSave={async (side, ids) => send({ op: "lineup", side, playerIds: ids })} onDone={async () => {
-      if (!admin) await send({ op: "start" });
-      setScreen("live");
-    }} />;
+    return (
+      <Lineup
+        data={data}
+        busy={busy}
+        error={error}
+        onSave={async (side, ids) => send({ op: "lineup", side, playerIds: ids })}
+        onDone={async () => {
+          if (!admin) await send({ op: "start" });
+          setScreen("live");
+        }}
+      />
+    );
   }
 
   // ---------- Review & close ----------
   if (screen === "review") {
     return (
       <main className="mx-auto max-w-lg space-y-4 p-4 pb-safe">
-        <h1 className="text-xl font-bold">{tr("Проверка протокола")}</h1>
+        <h1 className="font-display text-xl font-bold">{tr("Проверка протокола")}</h1>
         <Scoreboard data={view} />
         <EventList data={view} onRemove={null} />
         {admin && data.game.closed && (
@@ -204,11 +216,15 @@ export function ProtocolApp({ apiBase, admin = false }: { apiBase: string; admin
           <Button variant="secondary" className="flex-1" onClick={() => setScreen("live")}>
             {tr("Назад")}
           </Button>
-          <Button className="flex-[2]" disabled={busy || data.game.closed} onClick={async () => {
-            await send({ op: "close" });
-            setScreen("live");
-          }}>
-            {data.game.closed ? "Матч закрыт" : "Закрыть матч"}
+          <Button
+            className="flex-[2]"
+            disabled={busy || data.game.closed}
+            onClick={async () => {
+              await send({ op: "close" });
+              setScreen("live");
+            }}
+          >
+            {tr(data.game.closed ? "Матч закрыт" : "Закрыть матч")}
           </Button>
         </div>
       </main>
@@ -221,7 +237,7 @@ export function ProtocolApp({ apiBase, admin = false }: { apiBase: string; admin
       {!admin && (
         <button
           type="button"
-          className="self-end rounded-lg bg-neutral-200 px-2 py-1 text-xs font-semibold uppercase"
+          className="self-end rounded-lg bg-hair px-2 py-1 text-xs font-semibold uppercase"
           onClick={() => {
             localStorage.setItem("lang", localStorage.getItem("lang") === "ky" ? "ru" : "ky");
             setLangTick((n) => n + 1);
@@ -230,32 +246,40 @@ export function ProtocolApp({ apiBase, admin = false }: { apiBase: string; admin
           {typeof window !== "undefined" && localStorage.getItem("lang") === "ky" ? "ru" : "ky"}
         </button>
       )}
-      <p className="text-center text-xs text-neutral-500">
-        {[data.game.competition, data.game.venue, data.game.time].filter(Boolean).join(" · ")}
-        {data.referee ? ` · судья: ${data.referee}` : ""}
-      </p>
       <Scoreboard data={view} />
       {!admin && (!online || pending.length > 0) && (
-        <p className={`rounded-xl p-2 text-center text-xs ${online ? "bg-amber-50 text-amber-800" : "bg-red-50 text-red-700"}`}>
-          {online ? "Отправляем…" : "Нет сети — события сохранены в телефоне"} · не отправлено: {pending.length}
+        <p className={`rounded-xl p-2 text-center text-xs ${online ? "border border-accent bg-amber-50 text-[#7a4b00]" : "bg-red-50 text-red-700"}`}>
+          {tr(online ? "Отправляем…" : "Нет сети — события сохранены в телефоне")} · {tr("не отправлено")}: {pending.length}
         </p>
       )}
-      {readOnly && <p className="rounded-xl bg-neutral-200 p-3 text-center text-sm">{tr("Матч закрыт. Исправления вносит админ лиги.")}</p>}
+      {readOnly && <p className="rounded-xl bg-hair p-3 text-center text-sm">{tr("Матч закрыт. Исправления вносит админ лиги.")}</p>}
       {admin && data.game.closed && (
         <TextInput placeholder={tr("Причина исправления закрытого протокола")} value={reason} onChange={(e) => setReason(e.target.value)} />
       )}
       <ErrorBox message={error} />
 
       {!readOnly && flow.step === "idle" && (
-        <div className="grid grid-cols-3 gap-2">
-          <BigButton label={tr("⚽ Гол")} onClick={() => setFlow({ step: "team", type: "goal" })} />
-          {data.rules.trackCards && <BigButton label={tr("🟨 ЖК")} onClick={() => setFlow({ step: "team", type: "yellow" })} />}
-          {data.rules.trackCards && <BigButton label={tr("🟥 КК")} onClick={() => setFlow({ step: "team", type: "red" })} />}
+        <div className="grid grid-cols-4 gap-2">
+          <BigButton
+            className={`bg-brand text-xl text-white ${data.rules.trackCards ? "col-span-2" : "col-span-4"}`}
+            label={tr("⚽ Гол")}
+            onClick={() => setFlow({ step: "team", type: "goal" })}
+          />
+          {data.rules.trackCards && (
+            <BigButton className="bg-accent text-base text-accent-ink" label={tr("🟨 ЖК")} onClick={() => setFlow({ step: "team", type: "yellow" })} />
+          )}
+          {data.rules.trackCards && (
+            <BigButton
+              className="border-2 border-red-600 bg-card text-base text-red-700"
+              label={tr("🟥 КК")}
+              onClick={() => setFlow({ step: "team", type: "red" })}
+            />
+          )}
         </div>
       )}
 
       {flow.step === "team" && (
-        <Picker title={`${TYPE_LABEL[flow.type]}: чья команда?`} onCancel={() => setFlow({ step: "idle" })}>
+        <Picker title={`${tr(TYPE_LABEL[flow.type])}: ${tr("чья команда?")}`} onCancel={() => setFlow({ step: "idle" })}>
           <div className="grid grid-cols-2 gap-2">
             {data.teams.map((t) => (
               <TeamButton key={t.side} team={t} onClick={() => setFlow({ step: "player", type: flow.type, side: t.side })} />
@@ -265,12 +289,8 @@ export function ProtocolApp({ apiBase, admin = false }: { apiBase: string; admin
       )}
 
       {flow.step === "player" && (
-        <Picker title={`${TYPE_LABEL[flow.type]} · ${team(flow.side).name}: номер`} onCancel={() => setFlow({ step: "idle" })}>
-          <NumberGrid
-            players={team(flow.side).players}
-            onPick={(id) => pickPlayer(flow.side, id)}
-            allowUnknown={flow.type === "goal"}
-          />
+        <Picker title={`${tr(TYPE_LABEL[flow.type])} · ${team(flow.side).name}: ${tr("номер")}`} onCancel={() => setFlow({ step: "idle" })}>
+          <NumberGrid players={team(flow.side).players} onPick={(id) => pickPlayer(flow.side, id)} allowUnknown={flow.type === "goal"} />
         </Picker>
       )}
 
@@ -295,7 +315,7 @@ export function ProtocolApp({ apiBase, admin = false }: { apiBase: string; admin
           <Button onClick={() => setScreen("review")}>{tr("Финальный свисток")}</Button>
         </div>
       )}
-      {busy && <div className="fixed inset-x-0 top-0 h-1 animate-pulse bg-neutral-900" />}
+      {busy && <div className="fixed inset-x-0 top-0 h-1 animate-pulse bg-accent" />}
     </main>
   );
 }
@@ -316,9 +336,25 @@ function applyPending(data: Protocol, ops: Record<string, unknown>[]): Protocol 
     if (op.op === "add") {
       const e = op.event as { id: string; type: ProtocolEvent["type"]; side: 1 | 2; playerId: number | null; assistPlayerId: number | null };
       if (view.events.some((x) => x.id === e.id)) continue;
-      view.events.push({ id: e.id, type: e.type, side: e.side, playerId: e.playerId, playerName: nameOf(e.side, e.playerId), relatedTo: null, source: "referee" });
+      view.events.push({
+        id: e.id,
+        type: e.type,
+        side: e.side,
+        playerId: e.playerId,
+        playerName: nameOf(e.side, e.playerId),
+        relatedTo: null,
+        source: "referee",
+      });
       if (e.type === "goal" && e.assistPlayerId) {
-        view.events.push({ id: `${e.id}-a`, type: "assist", side: e.side, playerId: e.assistPlayerId, playerName: nameOf(e.side, e.assistPlayerId), relatedTo: e.id, source: "referee" });
+        view.events.push({
+          id: `${e.id}-a`,
+          type: "assist",
+          side: e.side,
+          playerId: e.assistPlayerId,
+          playerName: nameOf(e.side, e.assistPlayerId),
+          relatedTo: e.id,
+          source: "referee",
+        });
       }
       if (view.game.status === "scheduled") view.game.status = "live";
     }
@@ -333,27 +369,39 @@ function applyPending(data: Protocol, ops: Record<string, unknown>[]): Protocol 
 }
 
 function Scoreboard({ data }: { data: Protocol }) {
+  const tr = useTr();
+  const side = (t: ProtocolTeam) => (
+    <div className="flex min-w-0 flex-col items-center gap-2">
+      <span className="rounded-full ring-3 ring-accent">
+        <Logo src={null} name={t.name} size={44} color={t.color} />
+      </span>
+      <span className="w-full truncate font-display text-sm font-bold">{t.name}</span>
+    </div>
+  );
   return (
-    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-2xl bg-white p-3 shadow-sm">
-      {data.teams.map((t, i) => (
-        <div key={t.side} className={`flex items-center gap-2 ${i === 1 ? "order-3 flex-row-reverse text-right" : ""}`}>
-          <span className="h-4 w-4 shrink-0 rounded-full ring-1 ring-neutral-300" style={{ background: t.color ?? "#fff" }} />
-          <span className="truncate text-sm font-semibold">{t.name}</span>
+    <div className="hero text-center">
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-4">
+        {side(data.teams.find((t) => t.side === 1)!)}
+        <div>
+          <div className="font-display text-5xl font-extrabold tabular-nums text-accent">
+            {data.game.score1 ?? 0}:{data.game.score2 ?? 0}
+          </div>
+          <div className="mt-1 text-xs font-semibold text-white/85">
+            {tr(data.game.closed ? "Матч закрыт" : data.game.status === "live" ? "Идёт матч" : "До начала")}
+          </div>
         </div>
-      ))}
-      <div className="order-2 text-center">
-        <div className="text-4xl font-black tabular-nums">
-          {data.game.score1 ?? 0}:{data.game.score2 ?? 0}
-        </div>
-        <div className="text-[11px] uppercase text-neutral-500">{data.game.closed ? "закрыт" : data.game.status === "live" ? "идёт" : "до начала"}</div>
+        {side(data.teams.find((t) => t.side === 2)!)}
       </div>
+      <p className="border-t border-white/15 bg-black/15 px-3 py-2 text-xs text-white/85">
+        {[data.game.competition, data.game.venue, data.game.time, data.referee && `${tr("судья")}: ${data.referee}`].filter(Boolean).join(" · ")}
+      </p>
     </div>
   );
 }
 
-function BigButton({ label, onClick }: { label: string; onClick: () => void }) {
+function BigButton({ label, onClick, className }: { label: string; onClick: () => void; className: string }) {
   return (
-    <button type="button" onClick={onClick} className="min-h-20 rounded-2xl bg-neutral-900 text-lg font-bold text-white active:scale-95">
+    <button type="button" onClick={onClick} className={`min-h-20 rounded-2xl font-display font-bold active:scale-95 ${className}`}>
       {label}
     </button>
   );
@@ -362,7 +410,12 @@ function BigButton({ label, onClick }: { label: string; onClick: () => void }) {
 function TeamButton({ team, onClick }: { team: ProtocolTeam; onClick: () => void }) {
   const bg = team.color ?? "#e5e5e5";
   return (
-    <button type="button" onClick={onClick} className="min-h-24 rounded-2xl p-3 text-lg font-bold shadow-sm ring-1 ring-black/10 active:scale-95" style={{ background: bg, color: textOn(bg) }}>
+    <button
+      type="button"
+      onClick={onClick}
+      className="min-h-24 rounded-2xl p-3 text-lg font-bold ring-1 ring-black/10 active:scale-95"
+      style={{ background: bg, color: textOn(bg) }}
+    >
       {team.name}
     </button>
   );
@@ -371,10 +424,10 @@ function TeamButton({ team, onClick }: { team: ProtocolTeam; onClick: () => void
 function Picker({ title, children, onCancel }: { title: string; children: React.ReactNode; onCancel: () => void }) {
   const tr = useTr();
   return (
-    <section className="space-y-3 rounded-2xl bg-white p-3 shadow-sm">
+    <section className="space-y-3 card p-3">
       <div className="flex items-center justify-between">
-        <h2 className="font-bold">{title}</h2>
-        <button type="button" onClick={onCancel} className="min-h-11 px-3 text-sm text-neutral-500">
+        <h2 className="font-display font-bold">{title}</h2>
+        <button type="button" onClick={onCancel} className="min-h-11 px-3 text-sm text-muted">
           {tr("Отмена")}
         </button>
       </div>
@@ -383,21 +436,37 @@ function Picker({ title, children, onCancel }: { title: string; children: React.
   );
 }
 
-function NumberGrid({ players, onPick, allowUnknown, unknownLabel = "Не знаю кто" }: { players: ProtocolPlayer[]; onPick: (id: number | null) => void; allowUnknown?: boolean; unknownLabel?: string }) {
+function NumberGrid({
+  players,
+  onPick,
+  allowUnknown,
+  unknownLabel,
+}: {
+  players: ProtocolPlayer[];
+  onPick: (id: number | null) => void;
+  allowUnknown?: boolean;
+  unknownLabel?: string;
+}) {
+  const tr = useTr();
   // Declared players first; suspended ones are hidden entirely
   const available = players.filter((p) => !p.suspended);
   const declared = available.some((p) => p.inLineup) ? available.filter((p) => p.inLineup) : available;
   return (
     <div className="grid grid-cols-4 gap-2">
       {declared.map((p) => (
-        <button key={p.id} type="button" onClick={() => onPick(p.id)} className="flex min-h-16 flex-col items-center justify-center rounded-xl bg-neutral-100 active:bg-neutral-300">
-          <span className="text-xl font-bold tabular-nums">{p.number ?? "—"}</span>
-          <span className="w-full truncate px-1 text-center text-[10px] text-neutral-500">{p.name}</span>
+        <button
+          key={p.id}
+          type="button"
+          onClick={() => onPick(p.id)}
+          className="flex min-h-16 flex-col items-center justify-center rounded-xl border border-line bg-white active:bg-line"
+        >
+          <span className="font-display text-2xl font-bold tabular-nums">{p.number ?? "—"}</span>
+          <span className="w-full truncate px-1 text-center text-[11px] text-muted">{p.name}</span>
         </button>
       ))}
       {allowUnknown && (
-        <button type="button" onClick={() => onPick(null)} className="col-span-4 min-h-12 rounded-xl ring-1 ring-neutral-300">
-          {unknownLabel}
+        <button type="button" onClick={() => onPick(null)} className="col-span-4 min-h-12 rounded-xl ring-1 ring-line">
+          {unknownLabel ?? tr("Не знаю кто")}
         </button>
       )}
     </div>
@@ -408,9 +477,9 @@ function EventList({ data, onRemove }: { data: Protocol; onRemove: ((id: string)
   const tr = useTr();
   const visible = data.events.filter((e) => e.type !== "assist");
   const assistOf = (id: string) => data.events.find((e) => e.relatedTo === id);
-  if (visible.length === 0) return <p className="py-4 text-center text-sm text-neutral-400">{tr("Событий пока нет")}</p>;
+  if (visible.length === 0) return <p className="py-4 text-center text-sm text-muted">{tr("Событий пока нет")}</p>;
   return (
-    <ul className="divide-y divide-neutral-100 rounded-2xl bg-white shadow-sm">
+    <ul className="divide-y divide-hair card">
       {[...visible].reverse().map((e) => {
         const team = data.teams.find((t) => t.side === e.side);
         const assist = assistOf(e.id);
@@ -419,10 +488,10 @@ function EventList({ data, onRemove }: { data: Protocol; onRemove: ((id: string)
             <span className="text-lg">{e.type === "goal" ? "⚽" : e.type === "yellow" ? "🟨" : "🟥"}</span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium">{e.playerName ?? tr("Игрок не указан")}</span>
-              <span className="block truncate text-xs text-neutral-500">
+              <span className="block truncate text-xs text-muted">
                 {team?.name}
-                {assist ? ` · пас: ${assist.playerName}` : ""}
-                {e.source === "admin" ? " · админ" : ""}
+                {assist ? ` · ${tr("пас")}: ${assist.playerName}` : ""}
+                {e.source === "admin" ? ` · ${tr("админ")}` : ""}
               </span>
             </span>
             {onRemove && (
@@ -454,10 +523,7 @@ function Lineup({
   // Default: everyone who may play
   const [selected, setSelected] = useState<Record<number, Set<number>>>(() =>
     Object.fromEntries(
-      data.teams.map((t) => [
-        t.side,
-        new Set(t.players.filter((p) => !p.suspended && (p.inLineup || !t.players.some((x) => x.inLineup))).map((p) => p.id)),
-      ]),
+      data.teams.map((t) => [t.side, new Set(t.players.filter((p) => !p.suspended && (p.inLineup || !t.players.some((x) => x.inLineup))).map((p) => p.id))]),
     ),
   );
 
@@ -470,11 +536,17 @@ function Lineup({
 
   return (
     <main className="mx-auto max-w-lg space-y-4 p-3 pb-safe">
-      <h1 className="text-xl font-bold">{tr("Заявка на матч")}</h1>
+      <h1 className="font-display text-xl font-bold">{tr("Заявка на матч")}</h1>
       {data.teams.map((t) => (
         <section key={t.side} className="space-y-2">
-          <h2 className="font-semibold">{t.name}</h2>
-          <ul className="divide-y divide-neutral-100 rounded-2xl bg-white shadow-sm">
+          <h2 className="flex items-center gap-2 font-display font-semibold">
+            <Logo src={null} name={t.name} size={28} color={t.color} />
+            <span className="min-w-0 flex-1 truncate">{t.name}</span>
+            <span className="text-sm font-medium text-muted">
+              {selected[t.side].size} / {t.players.length}
+            </span>
+          </h2>
+          <ul className="divide-y divide-hair card">
             {t.players.map((p) => {
               const on = selected[t.side].has(p.id);
               return (
@@ -492,7 +564,9 @@ function Lineup({
                     }
                     className="flex min-h-14 w-full items-center gap-3 px-3 text-left disabled:opacity-50"
                   >
-                    <span className={`flex h-7 w-7 items-center justify-center rounded-md ${on ? "bg-green-600 text-white" : "ring-1 ring-neutral-300"}`}>{on ? "✓" : ""}</span>
+                    <span className={`flex h-7 w-7 items-center justify-center rounded-md ${on ? "bg-green-600 text-white" : "ring-1 ring-line"}`}>
+                      {on ? "✓" : ""}
+                    </span>
                     <span className="w-8 text-center font-bold tabular-nums">{p.number ?? "—"}</span>
                     <span className="flex-1 truncate">{p.name}</span>
                     {p.suspended && <span className="text-xs font-semibold text-red-600">{tr("дисквалифицирован")}</span>}
@@ -504,9 +578,11 @@ function Lineup({
         </section>
       ))}
       <ErrorBox message={error} />
-      <Button className="w-full" disabled={busy} onClick={save}>
-        {tr("Сохранить заявку и начать")}
-      </Button>
+      <div className="sticky bottom-0 -mx-3 bg-page/95 px-3 py-3 pb-safe">
+        <Button className="w-full" disabled={busy} onClick={save}>
+          {tr("Сохранить заявку и начать")}
+        </Button>
+      </div>
     </main>
   );
 }

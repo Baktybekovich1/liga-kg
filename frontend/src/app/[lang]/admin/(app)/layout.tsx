@@ -15,19 +15,19 @@ export default async function AdminLayout(props: LayoutProps<"/[lang]/admin">) {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-20 bg-neutral-900 text-white">
-        <div className="mx-auto flex max-w-xl items-center justify-between px-4 py-3">
-          <Link href={`/${lang}/admin`} className="font-bold">
+      <header className="sticky top-0 z-20 border-b-4 border-accent bg-brand text-white">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
+          <Link href={`/${lang}/admin`} className="font-display text-lg font-bold">
             {t.admin}
           </Link>
           <div className="flex items-center gap-3 text-sm">
-            <span className="max-w-24 truncate text-neutral-400">{me.displayName ?? me.username}</span>
+            <span className="max-w-24 truncate text-white/75">{me.displayName ?? me.username}</span>
             <LangSwitch lang={lang} />
             <LogoutButton lang={lang} label={t.logout} />
           </div>
         </div>
       </header>
-      <div className="mx-auto max-w-xl px-4 pb-safe pt-4">{props.children}</div>
+      <div className="mx-auto max-w-5xl px-4 pb-safe pt-4">{props.children}</div>
     </div>
   );
 }

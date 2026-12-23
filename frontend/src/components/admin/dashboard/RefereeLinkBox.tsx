@@ -35,11 +35,11 @@ export function RefereeLinkBox({ gameId, protocolHref }: { gameId: number; proto
   }
 
   return (
-    <div className="space-y-2 rounded-2xl bg-white p-3 ring-1 ring-neutral-200">
+    <div className="space-y-2 card p-3 ring-1 ring-line">
       {url ? (
         <>
           <p className="break-all text-sm">{url}</p>
-          <p className="text-xs text-neutral-500">Действует до {until && new Date(until).toLocaleString("ru-RU")}</p>
+          <p className="text-xs text-muted">Действует до {until && new Date(until).toLocaleString("ru-RU")}</p>
           <Button className="w-full" onClick={share}>
             {tr("Отправить судье")}
           </Button>
@@ -52,7 +52,7 @@ export function RefereeLinkBox({ gameId, protocolHref }: { gameId: number; proto
           </Button>
         </div>
       )}
-      <Link href={protocolHref} className="block min-h-11 rounded-xl bg-neutral-100 py-3 text-center text-sm font-semibold">
+      <Link href={protocolHref} className="block min-h-11 rounded-xl bg-hair py-3 text-center text-sm font-semibold">
         {tr("Открыть протокол (админ)")}
       </Link>
       <ErrorBox message={error} />

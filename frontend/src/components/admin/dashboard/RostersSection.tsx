@@ -25,11 +25,13 @@ function BulkPhotos({ competitionId, teamId, onDone }: { competitionId: number; 
     const json = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) return alert(json.detail ?? tr("Ошибка"));
-    alert(`Привязано: ${json.matched.length}` + (json.unmatched.length ? `\nНе найдены номера: ${json.unmatched.join(", ")} — загрузите их в карточке игрока` : ""));
+    alert(
+      `Привязано: ${json.matched.length}` + (json.unmatched.length ? `\nНе найдены номера: ${json.unmatched.join(", ")} — загрузите их в карточке игрока` : ""),
+    );
     onDone();
   }
   return (
-    <label className="cursor-pointer rounded-lg bg-neutral-100 px-3 py-2 text-xs font-medium">
+    <label className="cursor-pointer rounded-lg bg-hair px-3 py-2 text-xs font-medium">
       {busy ? "Загрузка…" : "Фото пачкой"}
       <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => e.target.files?.length && upload(e.target.files)} />
     </label>
@@ -67,42 +69,44 @@ export function RostersSection({ competition, teams, onTeamsChanged }: { competi
           }}
         />
       ) : (
-        <p className="rounded-xl bg-neutral-200 p-3 text-sm">{tr("Турнир идёт: составы заморожены. Можно только исправить опечатку в номере.")}</p>
+        <p className="rounded-xl bg-hair p-3 text-sm">{tr("Турнир идёт: составы заморожены. Можно только исправить опечатку в номере.")}</p>
       )}
-      {teams.map((t) => {
-        const list = (entries.data ?? []).filter((e) => e.competitionTeam === `/api/competition_teams/${t.id}`);
-        return (
-          <section key={t.id} className="overflow-hidden rounded-2xl bg-white shadow-sm">
-            <h3 className="flex items-center justify-between border-b border-neutral-100 px-4 py-2 font-semibold">
-              <span>
-                {t.name} <span className="font-normal text-neutral-500">· {list.length}</span>
-              </span>
-              <BulkPhotos competitionId={competition.id} teamId={t.id} onDone={entries.reload} />
-            </h3>
-            <ul className="divide-y divide-neutral-100">
-              {list.map((e) => (
-                <li key={e.id}>
-                  <button
-                    type="button"
-                    className="flex min-h-12 w-full items-center gap-3 px-4 text-left"
-                    onClick={() => {
-                      setEdit(e);
-                      setNumber(String(e.shirtNumber ?? ""));
-                      setReason("");
-                      setError(null);
-                    }}
-                  >
-                    <span className="w-8 text-center font-bold tabular-nums">{e.shirtNumber ?? "—"}</span>
-                    <Logo src={e.player.publicPhotoUrl} name={e.player.displayName} size={28} />
-                    <span className="flex-1 truncate">{e.player.displayName}</span>
-                  </button>
-                </li>
-              ))}
-              {list.length === 0 && <li className="px-4 py-3 text-sm text-neutral-500">{tr("Состав пуст")}</li>}
-            </ul>
-          </section>
-        );
-      })}
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        {teams.map((t) => {
+          const list = (entries.data ?? []).filter((e) => e.competitionTeam === `/api/competition_teams/${t.id}`);
+          return (
+            <section key={t.id} className="card">
+              <h3 className="font-display flex items-center justify-between border-b border-hair px-4 py-2 font-semibold">
+                <span>
+                  {t.name} <span className="font-normal text-muted">· {list.length}</span>
+                </span>
+                <BulkPhotos competitionId={competition.id} teamId={t.id} onDone={entries.reload} />
+              </h3>
+              <ul className="divide-y divide-hair">
+                {list.map((e) => (
+                  <li key={e.id}>
+                    <button
+                      type="button"
+                      className="flex min-h-12 w-full items-center gap-3 px-4 text-left"
+                      onClick={() => {
+                        setEdit(e);
+                        setNumber(String(e.shirtNumber ?? ""));
+                        setReason("");
+                        setError(null);
+                      }}
+                    >
+                      <span className="w-8 text-center font-bold tabular-nums">{e.shirtNumber ?? "—"}</span>
+                      <Logo src={e.player.publicPhotoUrl} name={e.player.displayName} size={28} />
+                      <span className="flex-1 truncate">{e.player.displayName}</span>
+                    </button>
+                  </li>
+                ))}
+                {list.length === 0 && <li className="px-4 py-3 text-sm text-muted">{tr("Состав пуст")}</li>}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
       {edit && (
         <BottomSheet open onClose={() => setEdit(null)} title={edit.player.displayName}>
           <div className="space-y-3">

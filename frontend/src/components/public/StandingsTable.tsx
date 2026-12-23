@@ -1,6 +1,7 @@
 import type { Dict } from "@/lib/i18n";
 import type { StageStandings } from "@/lib/types";
 import Link from "next/link";
+import { FormBadges } from "./FormBadges";
 import { Logo } from "@/components/ui/Logo";
 
 type Props = {
@@ -33,6 +34,7 @@ export function StandingsTable({ stage, t, colors, teamHref, limit, compact, hea
                   {!compact && <th className="px-1 sm:px-1.5 font-medium">{t.drawn}</th>}
                   {!compact && <th className="px-1 sm:px-1.5 font-medium">{t.lost}</th>}
                   <th className="px-1 sm:px-1.5 font-medium">{t.goals}</th>
+                  {!compact && <th className="hidden px-2 font-medium sm:table-cell">{t.form}</th>}
                   <th className="px-2 font-semibold text-ink">{t.points}</th>
                 </tr>
               </thead>
@@ -48,7 +50,7 @@ export function StandingsTable({ stage, t, colors, teamHref, limit, compact, hea
                           {row.position}
                         </span>
                         <Logo src={row.logoUrl} name={row.teamName} size={24} color={colors[row.competitionTeamId]} />
-                        <Link href={teamHref(row.competitionTeamId)} className="max-w-[7rem] truncate py-1 font-medium sm:max-w-[12rem]">
+                        <Link href={teamHref(row.competitionTeamId)} className="max-w-[6.5rem] truncate py-1 font-medium sm:max-w-[12rem]">
                           {row.teamName}
                         </Link>
                         {row.live && (
@@ -70,12 +72,23 @@ export function StandingsTable({ stage, t, colors, teamHref, limit, compact, hea
                     <td className="whitespace-nowrap px-1 text-center sm:px-1.5 tabular-nums">
                       {row.goalsFor}:{row.goalsAgainst}
                     </td>
+                    {!compact && (
+                      <td className="hidden px-2 text-center sm:table-cell">
+                        <FormBadges form={row.form} t={t} />
+                      </td>
+                    )}
                     <td className="px-2 text-center font-display text-base font-bold tabular-nums text-brand-ink">{row.points}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          {!compact && group.rows.some((r) => r.qualified) && (
+            <p className="flex items-center gap-2 border-t border-hair px-4 py-3 text-xs text-muted">
+              <span className="h-3 w-3 rounded-sm bg-brand" aria-hidden />
+              {t.qualified}
+            </p>
+          )}
         </section>
       ))}
     </div>

@@ -41,9 +41,13 @@ export function LoginForm({ lang, t, next }: { lang: string; t: Dict; next: stri
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-6">
-      <h1 className="text-2xl font-bold">{t.admin}</h1>
-      <form onSubmit={submit} className="space-y-4">
+    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 p-4">
+      <div className="hero pt-6 text-center">
+        <h1 className="font-display text-2xl font-bold">{t.siteTitle}</h1>
+        <p className="mb-3 mt-1 text-sm text-white/85">{t.admin}</p>
+        <div className="pulse" aria-hidden />
+      </div>
+      <form onSubmit={submit} className="card space-y-4 p-4 sm:p-6">
         <Field label={t.username}>
           <TextInput autoComplete="username" autoCapitalize="none" value={username} onChange={(e) => setUsername(e.target.value)} required />
         </Field>

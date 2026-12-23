@@ -54,32 +54,32 @@ export function CompetitionDashboard({ lang, t, initial }: { lang: string; t: Di
   return (
     <main className="space-y-5">
       <div>
-        <Link href={`/${lang}/admin/${competition.league.slug}`} className="text-sm text-neutral-500">
-          ← {competition.league.name}
-        </Link>
-        <div className="mt-1 flex items-start justify-between gap-3">
-          <h1 className="text-xl font-bold leading-tight">{competition.name}</h1>
-          <span className="shrink-0 rounded-full bg-neutral-200 px-2 py-1 text-xs">{tr(STATUS_LABEL[competition.status])}</span>
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="font-display text-xl font-bold leading-tight">{competition.name}</h1>
+          <span className="shrink-0 rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-accent-ink">{tr(STATUS_LABEL[competition.status])}</span>
         </div>
-        <Link href={`/${lang}/${competition.league.slug}/${competition.slug}`} className="text-sm text-neutral-500 underline">
-          {tr("Страница на сайте")}
+        <Link
+          href={`/${lang}/${competition.league.slug}/${competition.slug}`}
+          className="inline-flex min-h-10 items-center text-sm font-semibold text-brand-ink"
+        >
+          {tr("Страница на сайте")} ↗
         </Link>
       </div>
 
       {competition.status === "draft" && (
-        <Button className="w-full" onClick={start} disabled={(teams.data?.length ?? 0) < 2}>
+        <Button className="w-full sm:w-auto" onClick={start} disabled={(teams.data?.length ?? 0) < 2}>
           {tr("Начать турнир")}
         </Button>
       )}
       <ErrorBox message={error} />
 
-      <div className="grid grid-cols-4 gap-1 rounded-xl bg-neutral-200 p-1">
+      <div className="grid grid-cols-4 gap-1 rounded-xl border border-line bg-hair p-1">
         {(["setup", "rosters", "schedule", "more"] as const).map((k) => (
           <button
             key={k}
             type="button"
             onClick={() => setTab(k)}
-            className={`min-h-11 rounded-lg text-sm font-semibold ${tab === k ? "bg-white shadow-sm" : "text-neutral-600"}`}
+            className={`min-h-11 rounded-lg text-sm font-semibold ${tab === k ? "bg-brand text-white" : "text-muted"}`}
           >
             {tr(TAB_LABEL[k])}
           </button>
@@ -89,10 +89,10 @@ export function CompetitionDashboard({ lang, t, initial }: { lang: string; t: Di
       {tab === "rosters" && <RostersSection competition={competition} teams={teams.data ?? []} onTeamsChanged={teams.reload} />}
       {tab === "more" && <MoreSection competition={competition} teams={teams.data ?? []} onChanged={setCompetition} />}
       {tab === "setup" ? (
-        <>
+        <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
           <TeamsSection competition={competition} teams={teams.data ?? []} onChange={teams.reload} />
           <section className="space-y-2">
-            <h2 className="text-lg font-bold">{tr("Стадии")}</h2>
+            <h2 className="font-display text-lg font-bold">{tr("Стадии")}</h2>
             {competition.stages.map((stage) => (
               <StageCard
                 key={stage.id}
@@ -107,12 +107,12 @@ export function CompetitionDashboard({ lang, t, initial }: { lang: string; t: Di
               />
             ))}
           </section>
-        </>
+        </div>
       ) : (
         tab === "schedule" &&
         competition.stages.map((stage) => (
           <section key={stage.id} className="space-y-2">
-            <h2 className="text-lg font-bold">{stage.name}</h2>
+            <h2 className="font-display text-lg font-bold">{stage.name}</h2>
             <StageSchedule
               stage={stage}
               teams={teams.data ?? []}

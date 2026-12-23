@@ -52,7 +52,7 @@ export function StageSchedule({
     }
   }
 
-  if (!rounds.data || !games.data) return <p className="p-4 text-sm text-neutral-500">{tr("Загрузка…")}</p>;
+  if (!rounds.data || !games.data) return <p className="p-4 text-sm text-muted">{tr("Загрузка…")}</p>;
   if (rounds.data.length === 0) return null;
 
   const byRound = new Map<number, Game[]>();
@@ -61,14 +61,14 @@ export function StageSchedule({
   }
 
   return (
-    <div className="space-y-3">
+    <div className="grid gap-3 lg:grid-cols-2 lg:items-start">
       <ErrorBox message={error} />
       {rounds.data.map((round) => (
-        <section key={round.id} className="overflow-hidden rounded-2xl bg-white shadow-sm">
-          <header className="flex items-center justify-between gap-2 border-b border-neutral-100 px-4 py-2">
+        <section key={round.id} className="card">
+          <header className="flex items-center justify-between gap-2 border-b border-hair px-4 py-2">
             <div>
-              <h3 className="font-semibold">{roundLabel(round, t.round)}</h3>
-              {round.date && <p className="text-xs text-neutral-500">{formatDate(round.date, lang)}</p>}
+              <h3 className="font-display font-semibold">{roundLabel(round, t.round)}</h3>
+              {round.date && <p className="text-xs text-muted">{formatDate(round.date, lang)}</p>}
             </div>
             {stage.type === "playoff" && (
               <Button variant="secondary" className="min-h-10 text-sm" onClick={() => setSocialRound(round.id)}>
@@ -83,15 +83,15 @@ export function StageSchedule({
               </Button>
             )}
           </header>
-          <ul className="divide-y divide-neutral-100">
+          <ul className="divide-y divide-hair">
             {(byRound.get(round.id) ?? []).map((g) => (
               <li key={g.id}>
-                <button type="button" onClick={() => setEditing(g)} className="flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left active:bg-neutral-50">
+                <button type="button" onClick={() => setEditing(g)} className="flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left active:bg-hair">
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">
                       {g.team1?.name ?? g.placeholder1 ?? "?"} — {g.team2?.name ?? g.placeholder2 ?? "?"}
                     </span>
-                    <span className="block text-xs text-neutral-500">
+                    <span className="block text-xs text-muted">
                       {[formatDate(g.date, lang) ?? tr("без даты"), formatTime(g.time), g.effectiveVenue?.name].filter(Boolean).join(" · ")}
                       {g.leg === 2 ? ` · ${tr("ответный")}` : ""}
                     </span>
@@ -102,7 +102,7 @@ export function StageSchedule({
                         {g.score1}:{g.score2}
                       </b>
                     ) : (
-                      <span className="text-xs text-neutral-500">{t.status[g.status]}</span>
+                      <span className="text-xs text-muted">{t.status[g.status]}</span>
                     )}
                   </span>
                 </button>
@@ -110,7 +110,7 @@ export function StageSchedule({
             ))}
           </ul>
           {stage.type !== "playoff" && (
-            <button type="button" onClick={() => setAdding(round)} className="min-h-12 w-full border-t border-neutral-100 text-sm text-neutral-600">
+            <button type="button" onClick={() => setAdding(round)} className="min-h-12 w-full border-t border-hair text-sm text-muted">
               {tr("+ матч в этот тур")}
             </button>
           )}

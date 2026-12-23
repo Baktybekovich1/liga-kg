@@ -24,7 +24,7 @@ export function AdminsManager({ leagues }: { leagues: { slug: string; name: stri
     setError(null);
     setPassword("");
     setUsername(u === "new" ? "" : u.username);
-    setDisplayName(u === "new" ? "" : u.displayName ?? "");
+    setDisplayName(u === "new" ? "" : (u.displayName ?? ""));
     setSelected(u === "new" ? [] : u.leagues);
   }
 
@@ -33,7 +33,10 @@ export function AdminsManager({ leagues }: { leagues: { slug: string; name: stri
       if (edit === "new") {
         await api("/api/admin-users", { method: "POST", body: { username, password, displayName: displayName || null, leagues: selected } });
       } else if (edit) {
-        await api(`/api/admin-users/${edit.id}`, { method: "PATCH", body: { displayName: displayName || null, leagues: selected, ...(password ? { password } : {}) } });
+        await api(`/api/admin-users/${edit.id}`, {
+          method: "PATCH",
+          body: { displayName: displayName || null, leagues: selected, ...(password ? { password } : {}) },
+        });
       }
       setEdit(null);
       users.reload();
@@ -45,19 +48,23 @@ export function AdminsManager({ leagues }: { leagues: { slug: string; name: stri
   return (
     <main className="space-y-3">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold">{tr("Админы")}</h1>
+        <h1 className="font-display text-xl font-bold">{tr("Админы")}</h1>
         <Button className="min-h-10 text-sm" onClick={() => open("new")}>
           {tr("+ Админ")}
         </Button>
       </div>
-      <ul className="divide-y divide-neutral-100 rounded-2xl bg-white shadow-sm">
+      <ul className="divide-y divide-hair card">
         {(users.data ?? []).map((u) => (
           <li key={u.id}>
-            <button type="button" onClick={() => open(u)} className={`flex min-h-14 w-full flex-col justify-center px-4 py-2 text-left ${u.active ? "" : "opacity-50"}`}>
+            <button
+              type="button"
+              onClick={() => open(u)}
+              className={`flex min-h-14 w-full flex-col justify-center px-4 py-2 text-left ${u.active ? "" : "opacity-50"}`}
+            >
               <span className="font-medium">
-                {u.displayName ?? u.username} {u.superAdmin && <span className="text-xs text-amber-700">{tr("суперадмин")}</span>}
+                {u.displayName ?? u.username} {u.superAdmin && <span className="text-xs text-[#8a5a00]">{tr("суперадмин")}</span>}
               </span>
-              <span className="text-xs text-neutral-500">
+              <span className="text-xs text-muted">
                 {u.username} · {u.leagues.join(", ") || tr("без лиг")}
               </span>
             </button>
@@ -95,7 +102,9 @@ export function AdminsManager({ leagues }: { leagues: { slug: string; name: stri
               <Button
                 variant="ghost"
                 className="w-full text-red-600"
-                onClick={() => api(`/api/admin-users/${edit.id}`, { method: "PATCH", body: { active: !edit.active } }).then(() => (setEdit(null), users.reload()))}
+                onClick={() =>
+                  api(`/api/admin-users/${edit.id}`, { method: "PATCH", body: { active: !edit.active } }).then(() => (setEdit(null), users.reload()))
+                }
               >
                 {edit.active ? tr("Отключить доступ") : tr("Вернуть доступ")}
               </Button>

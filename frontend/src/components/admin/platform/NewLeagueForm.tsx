@@ -25,9 +25,9 @@ export function NewLeagueForm({ lang }: { lang: string }) {
   }
 
   return (
-    <main className="space-y-4">
-      <h1 className="text-xl font-bold">{tr("Новая лига")}</h1>
-      <p className="text-sm text-neutral-500">{tr("Лига создаётся черновиком: её видят только админы, пока вы её не опубликуете.")}</p>
+    <main className="mx-auto max-w-xl space-y-4">
+      <h1 className="font-display text-xl font-bold">{tr("Новая лига")}</h1>
+      <p className="text-sm text-muted">{tr("Лига создаётся черновиком: её видят только админы, пока вы её не опубликуете.")}</p>
       <Field label={tr("Название")}>
         <TextInput value={name} onChange={(e) => (setName(e.target.value), !touched && setSlug(slugify(e.target.value)))} placeholder={tr("Кемин-лига")} />
       </Field>

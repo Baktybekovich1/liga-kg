@@ -8,7 +8,15 @@ import { BottomSheet, Button, Choice, ErrorBox, Field, Select, Stepper, TextInpu
 import { useResource } from "./useResource";
 import { SocialImageSheet } from "@/components/admin/social/SocialImageSheet";
 
-type Suspension = { id: number; kind: string; playerName: string | null; teamName: string; gamesLeft: number | null; untilEnd: boolean; reason?: string | null };
+type Suspension = {
+  id: number;
+  kind: string;
+  playerName: string | null;
+  teamName: string;
+  gamesLeft: number | null;
+  untilEnd: boolean;
+  reason?: string | null;
+};
 type Award = { id: number; name: string; kind: string; suggested: boolean; player: { id: number; displayName: string } | null };
 type Entry = { id: number; shirtNumber: number | null; competitionTeam: string; player: { id: number; displayName: string } };
 
@@ -45,47 +53,55 @@ export function MoreSection({ competition, teams, onChanged }: { competition: Co
   const teamPlayers = (roster.data ?? []).filter((e) => e.competitionTeam === `/api/competition_teams/${teamId}`);
 
   return (
-    <div className="space-y-5">
+    <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
       <section className="space-y-2">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold">{tr("Дисквалификации")}</h2>
+          <h2 className="font-display text-lg font-bold">{tr("Дисквалификации")}</h2>
           <Button variant="secondary" className="min-h-10 text-sm" onClick={() => setOpen("suspension")}>
             {tr("+ Вручную")}
           </Button>
         </div>
-        <ul className="divide-y divide-neutral-100 rounded-2xl bg-white shadow-sm">
+        <ul className="divide-y divide-hair card">
           {(suspensions.data ?? []).map((s) => (
             <li key={s.id} className="flex min-h-14 items-center gap-3 px-4 py-2">
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{s.playerName ?? `${tr("Команда")} ${s.teamName}`}</span>
-                <span className="block text-xs text-neutral-500">
+                <span className="block text-xs text-muted">
                   {s.teamName} · {tr(KIND[s.kind])} · {s.untilEnd ? tr("до конца турнира") : `${tr("осталось матчей")}: ${s.gamesLeft}`}
                   {s.reason ? ` · ${s.reason}` : ""}
                 </span>
               </span>
-              <button type="button" className="min-h-11 px-2 text-sm text-red-600" onClick={() => confirm(tr("Снять дисквалификацию?")) && run(() => api(`/api/competitions/${competition.id}/suspensions/${s.id}`, { method: "DELETE" }))}>
+              <button
+                type="button"
+                className="min-h-11 px-2 text-sm text-red-600"
+                onClick={() =>
+                  confirm(tr("Снять дисквалификацию?")) && run(() => api(`/api/competitions/${competition.id}/suspensions/${s.id}`, { method: "DELETE" }))
+                }
+              >
                 {tr("Снять")}
               </button>
             </li>
           ))}
-          {suspensions.data?.length === 0 && <li className="p-4 text-sm text-neutral-500">{tr("Никто не дисквалифицирован")}</li>}
+          {suspensions.data?.length === 0 && <li className="p-4 text-sm text-muted">{tr("Никто не дисквалифицирован")}</li>}
         </ul>
       </section>
 
       <section className="space-y-2">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold">{tr("Награды")}</h2>
+          <h2 className="font-display text-lg font-bold">{tr("Награды")}</h2>
           <Button variant="secondary" className="min-h-10 text-sm" onClick={() => setOpen("award")}>
             {tr("+ Награда")}
           </Button>
         </div>
-        <ul className="divide-y divide-neutral-100 rounded-2xl bg-white shadow-sm">
+        <ul className="divide-y divide-hair card">
           {(awards.data ?? []).map((a) => (
             <li key={a.id} className="px-4 py-3">
               <div className="font-medium">{a.name}</div>
               <Select
                 value={a.player?.id ?? ""}
-                onChange={(e) => run(() => api(`/api/awards/${a.id}`, { method: "PATCH", body: { player: e.target.value ? `/api/players/${e.target.value}` : null } }))}
+                onChange={(e) =>
+                  run(() => api(`/api/awards/${a.id}`, { method: "PATCH", body: { player: e.target.value ? `/api/players/${e.target.value}` : null } }))
+                }
               >
                 <option value="">{tr("— не выбран —")}</option>
                 {(roster.data ?? []).map((r) => (
@@ -94,14 +110,14 @@ export function MoreSection({ competition, teams, onChanged }: { competition: Co
                   </option>
                 ))}
               </Select>
-              {a.suggested && <p className="mt-1 text-xs text-amber-700">{tr("Предложено системой по статистике")}</p>}
+              {a.suggested && <p className="mt-1 text-xs text-[#8a5a00]">{tr("Предложено системой по статистике")}</p>}
             </li>
           ))}
-          {awards.data?.length === 0 && <li className="p-4 text-sm text-neutral-500">{tr("Пока нет. Бомбардир и ассистент предложатся при завершении.")}</li>}
+          {awards.data?.length === 0 && <li className="p-4 text-sm text-muted">{tr("Пока нет. Бомбардир и ассистент предложатся при завершении.")}</li>}
         </ul>
       </section>
 
-      <section className="space-y-2">
+      <section className="space-y-2 lg:col-span-2">
         {competition.status === "active" && (
           <Button
             variant="secondary"
@@ -200,7 +216,9 @@ export function MoreSection({ competition, teams, onChanged }: { competition: Co
           <Button
             className="w-full"
             disabled={!awardName.trim()}
-            onClick={() => run(() => api("/api/awards", { method: "POST", body: { competition: `/api/competitions/${competition.id}`, name: awardName.trim() } }))}
+            onClick={() =>
+              run(() => api("/api/awards", { method: "POST", body: { competition: `/api/competitions/${competition.id}`, name: awardName.trim() } }))
+            }
           >
             {tr("Добавить")}
           </Button>

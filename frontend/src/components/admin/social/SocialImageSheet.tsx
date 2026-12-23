@@ -88,7 +88,7 @@ export function SocialImageSheet({ kinds, targetId, onClose }: { kinds: Kind[]; 
     <BottomSheet open onClose={onClose} title={tr("Картинка для Instagram")}>
       <div className="space-y-3">
         {templates.length === 0 ? (
-          <p className="text-sm text-neutral-500">{tr("Нет подходящих шаблонов. Их загружает суперадмин.")}</p>
+          <p className="text-sm text-muted">{tr("Нет подходящих шаблонов. Их загружает суперадмин.")}</p>
         ) : (
           <Select value={templateId ?? ""} onChange={(e) => setTemplateId(Number(e.target.value))}>
             {templates.map((t) => (
@@ -109,7 +109,12 @@ export function SocialImageSheet({ kinds, targetId, onClose }: { kinds: Kind[]; 
         <PhotoInput endpoint="/api/media/news" label={tr("Фон")} onUploaded={setBackground} />
         {preview && (
           <div className="mx-auto overflow-hidden rounded-xl shadow" style={{ width: w * scale, height: h * scale }}>
-            <iframe title={tr("Превью")} sandbox="" srcDoc={preview} style={{ width: w, height: h, transform: `scale(${scale})`, transformOrigin: "0 0", border: 0 }} />
+            <iframe
+              title={tr("Превью")}
+              sandbox=""
+              srcDoc={preview}
+              style={{ width: w, height: h, transform: `scale(${scale})`, transformOrigin: "0 0", border: 0 }}
+            />
           </div>
         )}
         <ErrorBox message={error} />

@@ -32,19 +32,23 @@ export default async function AuditLogPage(props: PageProps<"/[lang]/admin/[leag
 
   return (
     <main className="space-y-3">
-      <h1 className="text-xl font-bold">{tr("Журнал правок")}</h1>
-      <ul className="space-y-2">
+      <h1 className="font-display text-xl font-bold">{tr("Журнал правок")}</h1>
+      <ul className="grid gap-3 lg:grid-cols-2">
         {entries.map((e) => (
-          <li key={e.id} className="rounded-2xl bg-white p-3 text-sm shadow-sm">
-            <div className="flex justify-between gap-2 text-xs text-neutral-500">
+          <li key={e.id} className="card p-3 text-sm">
+            <div className="flex justify-between gap-2 text-xs text-muted">
               <span>{new Date(e.createdAt).toLocaleString("ru-RU")}</span>
               <span>{tr(e.actorType === "referee" ? "судья" : e.actorType === "user" ? "админ" : "система")}</span>
             </div>
             <div className="font-medium">
               {e.actorLabel ?? "—"} {tr(ACTION[e.action] ?? e.action)} {e.entityClass} #{e.entityId}
             </div>
-            {e.reason && <div className="text-amber-800">{tr("Причина")}: {e.reason}</div>}
-            <ul className="mt-1 text-xs text-neutral-600">
+            {e.reason && (
+              <div className="text-[#7a4b00]">
+                {tr("Причина")}: {e.reason}
+              </div>
+            )}
+            <ul className="mt-1 text-xs text-muted">
               {Object.entries(e.changes)
                 .slice(0, 6)
                 .map(([field, [from, to]]) => (
@@ -57,7 +61,7 @@ export default async function AuditLogPage(props: PageProps<"/[lang]/admin/[leag
         ))}
       </ul>
       {entries.length === 50 && (
-        <a href={`?page=${page + 1}`} className="block min-h-12 rounded-xl bg-white py-3 text-center ring-1 ring-neutral-300">
+        <a href={`?page=${page + 1}`} className="block min-h-12 rounded-xl bg-card py-3 text-center ring-1 ring-line">
           {tr("Дальше")}
         </a>
       )}

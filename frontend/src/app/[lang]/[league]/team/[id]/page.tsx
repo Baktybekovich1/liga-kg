@@ -7,8 +7,11 @@ import { getDict } from "@/lib/i18n";
 import { sortGames } from "@/lib/schedule";
 import type { Competition, CompetitionTeam, Game, StageStandings } from "@/lib/types";
 import { CardTitle } from "@/components/public/CardTitle";
+import { FormBadges } from "@/components/public/FormBadges";
 import { GameRow } from "@/components/public/GameRow";
 import type { Leader } from "@/components/public/Leaders";
+import { StatTiles } from "@/components/public/StatTiles";
+import { BackLink } from "@/components/ui/BackLink";
 import { Logo } from "@/components/ui/Logo";
 
 type Params = PageProps<"/[lang]/[league]/team/[id]">;
@@ -41,6 +44,7 @@ export default async function TeamPage(props: Params) {
   const row = standings.stages.flatMap((s) => s.groups.flatMap((g) => g.rows)).findLast((r) => r.competitionTeamId === team.id);
   const goals = new Map(leaders.goals.filter((l) => l.teamId === team.id).map((l) => [l.playerId, l.count]));
   const squad = [...roster].sort((a, b) => (a.shirtNumber ?? 999) - (b.shirtNumber ?? 999));
+  const next = games.find((g) => g.status === "live") ?? games.find((g) => g.status === "scheduled");
   const facts: [string, string | number][] = row
     ? [
         [t.place, row.position],
@@ -52,26 +56,32 @@ export default async function TeamPage(props: Params) {
 
   return (
     <main className="mx-auto max-w-6xl space-y-4 px-3 pb-safe pt-4 lg:px-4 lg:pt-6">
-      <Link href={`/${lang}/${league}/${competition.slug}`} className="-mb-1 -mt-2 flex min-h-10 w-fit items-center text-sm text-muted">
-        ← {competition.name}
-      </Link>
+      <BackLink href={`/${lang}/${league}/${competition.slug}`}>{competition.name}</BackLink>
 
-      <section className="card">
+      <section className="hero">
         <div className="flex items-center gap-4 p-4">
-          <Logo src={team.team.logoUrl} name={team.name} size={72} color={team.team.kitColor} />
-          <h1 className="min-w-0 font-display text-2xl font-bold leading-tight">{team.name}</h1>
+          <span className="rounded-full ring-4 ring-accent">
+            <Logo src={team.team.logoUrl} name={team.name} size={72} color={team.team.kitColor} />
+          </span>
+          <div className="min-w-0 space-y-2">
+            <h1 className="font-display text-2xl font-bold leading-tight sm:text-3xl">{team.name}</h1>
+            {row && row.form.length > 0 && <FormBadges form={row.form} t={t} />}
+          </div>
         </div>
-        {facts.length > 0 && (
-          <dl className="grid grid-cols-4 border-t border-hair text-center">
-            {facts.map(([label, value]) => (
-              <div key={label} className="flex flex-col-reverse py-3">
-                <dt className="text-xs text-muted">{label}</dt>
-                <dd className="font-display text-xl font-bold tabular-nums text-brand-ink">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
+        {facts.length > 0 && <StatTiles items={facts} />}
       </section>
+
+      {next && (
+        <section className="card">
+          <CardTitle
+            title={next.status === "live" ? t.liveNow : t.nextMatch}
+            meta={[formatDate(next.date, lang) ?? t.tba, next.effectiveVenue?.name].filter(Boolean).join(" · ")}
+          />
+          <Link href={`/${lang}/${league}/match/${next.id}`} className="block border-t border-hair active:bg-hair">
+            <GameRow game={next} t={t} />
+          </Link>
+        </section>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
         <section className="card order-2 lg:order-1">
@@ -97,6 +107,7 @@ export default async function TeamPage(props: Params) {
               <li key={e.id} className="border-t border-hair">
                 <Link href={`/${lang}/p/${e.player.id}`} className="flex min-h-12 items-center gap-3 px-4 active:bg-hair">
                   <span className="w-7 text-center font-display font-bold tabular-nums text-brand-ink">{e.shirtNumber ?? "–"}</span>
+                  {e.player.publicPhotoUrl && <Logo src={e.player.publicPhotoUrl} name={e.player.displayName} size={32} />}
                   <span className="min-w-0 flex-1 truncate text-sm font-medium">{e.player.displayName}</span>
                   {goals.has(e.player.id) && <span className="text-sm tabular-nums text-muted">⚽ {goals.get(e.player.id)}</span>}
                 </Link>
