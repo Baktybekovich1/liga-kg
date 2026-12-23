@@ -14,11 +14,11 @@ export function StandingsTable({ stage, t }: { stage: StageStandings; t: Dict })
               <thead className="text-xs text-neutral-500">
                 <tr>
                   <th className="sticky left-0 bg-white py-2 pl-3 text-left font-medium">{t.team}</th>
-                  <th className="px-1.5 font-medium">{t.played}</th>
-                  <th className="px-1.5 font-medium">{t.won}</th>
-                  <th className="px-1.5 font-medium">{t.drawn}</th>
-                  <th className="px-1.5 font-medium">{t.lost}</th>
-                  <th className="px-1.5 font-medium">{t.goals}</th>
+                  <th className="px-1 sm:px-1.5 font-medium">{t.played}</th>
+                  <th className="px-1 sm:px-1.5 font-medium">{t.won}</th>
+                  <th className="px-1 sm:px-1.5 font-medium">{t.drawn}</th>
+                  <th className="px-1 sm:px-1.5 font-medium">{t.lost}</th>
+                  <th className="px-1 sm:px-1.5 font-medium">{t.goals}</th>
                   <th className="px-2 font-semibold text-neutral-900">{t.points}</th>
                 </tr>
               </thead>
@@ -46,11 +46,11 @@ export function StandingsTable({ stage, t }: { stage: StageStandings; t: Dict })
                         )}
                       </div>
                     </td>
-                    <td className="px-1.5 text-center tabular-nums">{row.played}</td>
-                    <td className="px-1.5 text-center tabular-nums">{row.won}</td>
-                    <td className="px-1.5 text-center tabular-nums">{row.drawn}</td>
-                    <td className="px-1.5 text-center tabular-nums">{row.lost}</td>
-                    <td className="whitespace-nowrap px-1.5 text-center tabular-nums">
+                    <td className="px-1 sm:px-1.5 text-center tabular-nums">{row.played}</td>
+                    <td className="px-1 sm:px-1.5 text-center tabular-nums">{row.won}</td>
+                    <td className="px-1 sm:px-1.5 text-center tabular-nums">{row.drawn}</td>
+                    <td className="px-1 sm:px-1.5 text-center tabular-nums">{row.lost}</td>
+                    <td className="whitespace-nowrap px-1 text-center sm:px-1.5 tabular-nums">
                       {row.goalsFor}:{row.goalsAgainst}
                     </td>
                     <td className="px-2 text-center font-bold tabular-nums">{row.points}</td>
